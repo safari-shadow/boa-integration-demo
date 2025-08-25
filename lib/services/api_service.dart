@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
@@ -6,23 +7,52 @@ import 'package:dio/io.dart';
 import '../models/conversion_rate.dart';
 
 class ApiService {
-  final Dio dio;
+  final Dio _dio;
 
-  static const String _baseUrl =
-      'https://boa-integration-for-remittance.oat.sma2.safaricomet.net/api';
-  static const _captureContext = '/payments/capture-context';
-  static const _authSetup = '/payments/setup';
+  static const microformLink = 'https://safari-shadow.github.io';
+
+  static const _baseUrl = 'https://apisandbox.safaricom.et';
+  static const _authToken = '/v1/token/generate?grant_type=client_credentials';
+  static const _captureContext = '/api/payments/capture-context';
+  static const _authSetup = '/api/payments/setup';
 
   static final ApiService _singleton = ApiService._instance();
 
   factory ApiService() => _singleton;
 
-  ApiService._instance() : dio = Dio() {
+  ApiService._instance() : _dio = Dio() {
     // to fix some certificate issues encountered during testing
-    (dio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () =>
+    (_dio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () =>
         HttpClient()
           ..badCertificateCallback =
               (X509Certificate cert, String host, int port) => true;
+  }
+
+  Future<String?> _generateAccessToken() async {
+    try {
+      String username = '9TV7yJ1tLQhwAUyOLC4DgzTNqNYTDSzBjEQ3eGh00U50YGzO';
+      String password =
+          'iGBDT4B00k25OjPSlRYqTCJCUfIRdc24pkRdAKfkMphVhI2vyuiLyuPhXFaBpZom';
+
+      String basicAuth =
+          'Basic ${base64Encode(utf8.encode('$username:$password'))}';
+      _dio.options.headers['Authorization'] = basicAuth;
+
+      final response = await _dio.get(
+        '$_baseUrl$_authToken',
+        queryParameters: {'grant_type': 'client_credentials'},
+      );
+
+      return response.data['access_token'];
+    } catch (e) {
+      print('Error generating access token: $e');
+      return null;
+    }
+  }
+
+  void _addAccessToken(String token) {
+    _dio.options.headers['Authorization'] = 'Bearer $token';
+    _dio.options.headers['X-AUTH'] = token;
   }
 
   /// Fetches the conversion rate from one currency to another.
@@ -52,10 +82,17 @@ class ApiService {
 
   /// Fetches the capture context for payments.
   Future<String> getCaptureContext() async {
-    final response = await dio.post(
+    final token = await _generateAccessToken();
+    print('Token: $token');
+
+    if (token != null) {
+      _addAccessToken(token);
+    }
+
+    final response = await _dio.post(
       '$_baseUrl$_captureContext',
       data: {
-        "targetOrigins": ["http://localhost:3000"],
+        "targetOrigins": [microformLink],
         "clientVersion": "v2.0",
         "allowedCardNetworks": ["VISA"],
         "allowedPaymentTypes": ["CARD"],
@@ -67,7 +104,7 @@ class ApiService {
 
   /// does basic auth setup
   Future<String> doAuthSetup() async {
-    final response = await dio.post(
+    final response = await _dio.post(
       '$_baseUrl$_authSetup',
       data: {
         "paymentInformation": {

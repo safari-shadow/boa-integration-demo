@@ -89,8 +89,6 @@ class _CurrencyConverterScreenState extends State<CurrencyConverterScreen> {
           }
 
           if (asyncSnapshot.hasError || asyncSnapshot.data == null) {
-            print(asyncSnapshot.error);
-
             return const Center(child: Text('An error occured.'));
           }
 
@@ -115,10 +113,25 @@ class _CurrencyConverterScreenState extends State<CurrencyConverterScreen> {
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: () {
+                        final clientLibraryIntegrity =
+                            decodedData['payload']['ctx'][0]['data']['clientLibraryIntegrity'];
+                        final clientLibrary =
+                            decodedData['payload']['ctx'][0]['data']['clientLibrary'];
+                        final jwk = decodedData['payload']['flx']['jwk'];
+
+                        print('JWK: $jwk');
+
+                        final data = {
+                          'captureContext': captureContext,
+                          'clientLibraryIntegrity': clientLibraryIntegrity,
+                          'clientLibrary': clientLibrary,
+                          'jwk': jwk,
+                        };
+
                         Navigator.pushNamed(
                           context,
                           MicroformScreen.routeName,
-                          arguments: decodedData,
+                          arguments: data,
                         );
                       },
                       style: ElevatedButton.styleFrom(

@@ -1,9 +1,12 @@
 import 'dart:convert';
 
+import 'package:boa_integration/services/api_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:jose/jose.dart';
 import 'package:webview_flutter/webview_flutter.dart';
-import 'package:webview_flutter_android/webview_flutter_android.dart';
-import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
+// import 'package:webview_flutter_android/webview_flutter_android.dart';
+// import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 class MicroformScreen extends StatefulWidget {
   static const routeName = '/microform';
@@ -11,12 +14,14 @@ class MicroformScreen extends StatefulWidget {
   final String clientLibrary;
   final String clientLibraryIntegrity;
   final String captureContext;
+  final Map<String, dynamic> jwk;
 
   const MicroformScreen({
     super.key,
     required this.clientLibrary,
     required this.clientLibraryIntegrity,
     required this.captureContext,
+    required this.jwk,
   });
 
   @override
@@ -25,22 +30,23 @@ class MicroformScreen extends StatefulWidget {
 
 class _MicroformScreenState extends State<MicroformScreen> {
   late final WebViewController _controller;
+  String? transientToken;
 
   @override
   void initState() {
     super.initState();
 
-    // Set correct platform controller based on OS
-    late final PlatformWebViewControllerCreationParams params;
-    if (WebViewPlatform.instance is WebKitWebViewPlatform) {
-      params = WebKitWebViewControllerCreationParams();
-    } else {
-      params = AndroidWebViewControllerCreationParams();
-    }
-
-    final controller = WebViewController.fromPlatformCreationParams(params);
+    final controller = WebViewController();
     controller
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..addJavaScriptChannel(
+        'Logger',
+        onMessageReceived: (message) {
+          setState(() {
+            transientToken = message.message;
+          });
+        },
+      )
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (url) {
@@ -51,7 +57,7 @@ class _MicroformScreenState extends State<MicroformScreen> {
           },
         ),
       )
-      ..loadFlutterAsset('lib/web/index.html');
+      ..loadRequest(Uri.parse('${ApiService.microformLink}/boa-integration'));
 
     _controller = controller;
   }
@@ -70,18 +76,122 @@ class _MicroformScreenState extends State<MicroformScreen> {
     });
   }
 
+  Future<String?> _validateTransientToken(String token) async {
+    try {
+      // Parse the JWK
+      final jwk = JsonWebKeyStore()..addKey(JsonWebKey.fromJson(widget.jwk));
+
+      // Parse the JWT
+      final jwt = JsonWebToken.unverified(token);
+
+      // Verify the signature
+      final verified = await jwt.verify(jwk);
+
+      if (verified) {
+        return null;
+      } else {
+        return 'Invalid signature';
+      }
+    } catch (e) {
+      return 'JWT validation error: $e';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    WebKitJavaScriptChannelParams(
-      name: 'Logger',
-      onMessageReceived: (message) {
-        print('WebView log: ${message.message}');
-      },
-    );
-
     return Scaffold(
-      appBar: AppBar(title: Text('Enter Card Information')),
-      body: WebViewWidget(controller: _controller),
+      appBar: AppBar(
+        title: Text(
+          transientToken == null ? 'Enter Card Information' : 'Transient Token',
+        ),
+      ),
+      body: transientToken == null
+          ? WebViewWidget(controller: _controller)
+          : Builder(
+              builder: (context) {
+                final showSnackBar = ScaffoldMessenger.of(context).showSnackBar;
+                _validateTransientToken(transientToken!).then((value) {
+                  if (value != null) {
+                    showSnackBar(
+                      SnackBar(
+                        content: Text('Token validation failed: $value'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                    return;
+                  }
+                  showSnackBar(
+                    SnackBar(
+                      content: Text('Token is valid!!'),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                });
+
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(24),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black12,
+                              blurRadius: 8,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              'Transient Token:',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            SelectableText(
+                              transientToken ?? '',
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.blueGrey,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 20),
+                            ElevatedButton.icon(
+                              icon: Icon(Icons.copy),
+                              label: Text('Copy to Clipboard'),
+                              onPressed: () async {
+                                final showSnackBar = ScaffoldMessenger.of(
+                                  context,
+                                ).showSnackBar;
+
+                                if (transientToken != null) {
+                                  await Clipboard.setData(
+                                    ClipboardData(text: transientToken!),
+                                  );
+                                  showSnackBar(
+                                    SnackBar(
+                                      content: Text('Copied to clipboard!'),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
     );
   }
 }
