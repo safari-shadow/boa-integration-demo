@@ -10,9 +10,10 @@ class ApiService {
   final Dio _dio;
 
   static const microformLink = 'https://safari-shadow.github.io';
+  static const _authToken = '/v1/token/generate?grant_type=client_credentials';
 
   static const _baseUrl = 'https://apisandbox.safaricom.et';
-  static const _authToken = '/v1/token/generate?grant_type=client_credentials';
+  static const _exchangeRate = '/api/payments/boa/rate/usd';
   static const _captureContext = '/api/payments/capture-context';
   static const _authSetup = '/api/payments/setup';
 
@@ -45,7 +46,6 @@ class ApiService {
 
       return response.data['access_token'];
     } catch (e) {
-      print('Error generating access token: $e');
       return null;
     }
   }
@@ -60,30 +60,31 @@ class ApiService {
   /// This is a mock implementation. In a real application, this method
   /// would make a network request to an actual currency conversion API.
   Future<ConversionRate> getConversionRate(String from, String to) async {
-    print('Fetching conversion rate from $from to $to...');
+    final token = await _generateAccessToken();
 
-    // Simulate a network delay
-    await Future.delayed(const Duration(seconds: 1));
+    if (token != null) {
+      _addAccessToken(token);
+    }
 
-    // Mock response. Replace this with a real API call.
-    // For example, if you were fetching GBP to ETB:
-    if (from == 'GBP' && to == 'ETB') {
-      // This rate is for demonstration purposes only.
+    try {
+      final response = await _dio.get('$_baseUrl$_exchangeRate');
       return ConversionRate(
-        from: 'GBP',
-        to: 'ETB',
+        from: from,
+        to: to,
+        rate: response.data, // Example rate
+      );
+    } catch (e) {
+      return ConversionRate(
+        from: from,
+        to: to,
         rate: 157.50, // Example rate
       );
     }
-
-    // Return a default/error value if the currency pair is not supported in this mock
-    throw Exception('Currency conversion not supported for $from to $to');
   }
 
   /// Fetches the capture context for payments.
   Future<String> getCaptureContext() async {
     final token = await _generateAccessToken();
-    print('Token: $token');
 
     if (token != null) {
       _addAccessToken(token);
@@ -103,21 +104,34 @@ class ApiService {
   }
 
   /// does basic auth setup
-  Future<String> doAuthSetup() async {
-    final response = await _dio.post(
-      '$_baseUrl$_authSetup',
-      data: {
-        "paymentInformation": {
-          "card": {
-            "type": "001",
-            "expirationMonth": "12",
-            "expirationYear": "2025",
-            "number": "4456530000001096",
+  Future<String> doAuthSetup(String jti) async {
+    final token = await _generateAccessToken();
+
+    if (token != null) {
+      _addAccessToken(token);
+    }
+
+    try {
+      final response = await _dio.post(
+        '$_baseUrl$_authSetup',
+        data: {
+          "clientReferenceInformation": {"code": "AFT_1234"},
+          "tokenInformation": {"transientToken": jti},
+          "paymentInformation": {
+            "card": {"expirationMonth": "12", "expirationYear": "2030"},
           },
         },
-      },
-    );
+      );
 
-    return response.data;
+      return response.data;
+    } on DioException catch (e) {
+      if (e.response != null) {
+        throw Exception(
+          'API Error: ${e.response?.statusCode} ${e.response?.statusMessage} - ${e.response?.data}',
+        );
+      }
+
+      rethrow;
+    }
   }
 }

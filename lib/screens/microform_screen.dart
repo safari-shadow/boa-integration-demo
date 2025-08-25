@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+import 'package:boa_integration/screens/auth_setup_screen.dart';
 import 'package:boa_integration/services/api_service.dart';
+import 'package:boa_integration/services/json_services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jose/jose.dart';
@@ -164,25 +166,53 @@ class _MicroformScreenState extends State<MicroformScreen> {
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 20),
-                            ElevatedButton.icon(
-                              icon: Icon(Icons.copy),
-                              label: Text('Copy to Clipboard'),
-                              onPressed: () async {
-                                final showSnackBar = ScaffoldMessenger.of(
-                                  context,
-                                ).showSnackBar;
+                            Row(
+                              children: [
+                                ElevatedButton.icon(
+                                  icon: Icon(Icons.copy),
+                                  label: Text('Copy to Clipboard'),
+                                  onPressed: () async {
+                                    final showSnackBar = ScaffoldMessenger.of(
+                                      context,
+                                    ).showSnackBar;
 
-                                if (transientToken != null) {
-                                  await Clipboard.setData(
-                                    ClipboardData(text: transientToken!),
-                                  );
-                                  showSnackBar(
-                                    SnackBar(
-                                      content: Text('Copied to clipboard!'),
-                                    ),
-                                  );
-                                }
-                              },
+                                    if (transientToken != null) {
+                                      await Clipboard.setData(
+                                        ClipboardData(text: transientToken!),
+                                      );
+                                      showSnackBar(
+                                        SnackBar(
+                                          content: Text('Copied to clipboard!'),
+                                        ),
+                                      );
+                                    }
+                                  },
+                                ),
+                                const Spacer(),
+                                ElevatedButton.icon(
+                                  icon: Icon(Icons.navigate_next),
+                                  label: Text('Do Setup'),
+                                  onPressed: () async {
+                                    final decodedTransientResponse =
+                                        JsonServices.decodeJWT(transientToken!);
+
+                                    print(
+                                      'Decoded Transient Token: $decodedTransientResponse',
+                                    );
+
+                                    final jti =
+                                        decodedTransientResponse['payload']['jti']
+                                            as String;
+
+                                    if (context.mounted) {
+                                      Navigator.of(context).pushNamed(
+                                        AuthSetupScreen.routeName,
+                                        arguments: {'jti': jti},
+                                      );
+                                    }
+                                  },
+                                ),
+                              ],
                             ),
                           ],
                         ),
