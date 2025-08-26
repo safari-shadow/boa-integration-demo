@@ -104,7 +104,7 @@ class ApiService {
   }
 
   /// does basic auth setup
-  Future<String> doAuthSetup(String jti) async {
+  Future<dynamic> doAuthSetup(String jti) async {
     final token = await _generateAccessToken();
 
     if (token != null) {

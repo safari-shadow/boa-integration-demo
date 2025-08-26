@@ -48,8 +48,9 @@ class MyApp extends StatelessWidget {
               ModalRoute.of(context)?.settings.arguments
                   as Map<String, dynamic>;
           final jti = args['jti'] as String;
+          final transientToken = args['transientToken'] as String;
 
-          return AuthSetupScreen(jti: jti);
+          return AuthSetupScreen(jti: jti, transientToken: transientToken);
         },
       },
       debugShowCheckedModeBanner: false,

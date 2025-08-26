@@ -207,7 +207,10 @@ class _MicroformScreenState extends State<MicroformScreen> {
                                     if (context.mounted) {
                                       Navigator.of(context).pushNamed(
                                         AuthSetupScreen.routeName,
-                                        arguments: {'jti': jti},
+                                        arguments: {
+                                          'jti': jti,
+                                          'transientToken': transientToken,
+                                        },
                                       );
                                     }
                                   },
