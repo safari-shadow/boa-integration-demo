@@ -16,6 +16,7 @@ class ApiService {
   static const _exchangeRate = '/api/payments/boa/rate/usd';
   static const _captureContext = '/api/payments/capture-context';
   static const _authSetup = '/api/payments/setup';
+  static const _enrollmentCheck = '/api/payments/enrollment';
 
   static final ApiService _singleton = ApiService._instance();
 
@@ -90,17 +91,25 @@ class ApiService {
       _addAccessToken(token);
     }
 
-    final response = await _dio.post(
-      '$_baseUrl$_captureContext',
-      data: {
-        "targetOrigins": [microformLink],
-        "clientVersion": "v2.0",
-        "allowedCardNetworks": ["VISA"],
-        "allowedPaymentTypes": ["CARD"],
-      },
-    );
+    try {
+      final response = await _dio.post(
+        '$_baseUrl$_captureContext',
+        data: {
+          "targetOrigins": [microformLink],
+          "clientVersion": "v2.0",
+          "allowedCardNetworks": ["VISA"],
+          "allowedPaymentTypes": ["CARD"],
+        },
+      );
 
-    return response.data;
+      print(response.data);
+
+      return response.data;
+    } catch (e) {
+      print(e);
+
+      rethrow;
+    }
   }
 
   /// does basic auth setup
@@ -133,5 +142,148 @@ class ApiService {
 
       rethrow;
     }
+  }
+
+  Future<dynamic> doEnrollmentCheck({
+    required String guid,
+    required String transientToken,
+    required String referenceId,
+    required double amount,
+    String currency = 'USD',
+  }) async {
+    final token = await _generateAccessToken();
+
+    if (token != null) {
+      _addAccessToken(token);
+    }
+
+    final returnUrl =
+        "https://webhook.site/4c2ed805-b3b9-4312-8500-9e8812a69176";
+
+    final response = await _dio.post(
+      '$_baseUrl$_enrollmentCheck',
+      data: {
+        "clientReferenceInformation": {"code": "AFT_1234"},
+        "processingInformation": {
+          "capture": true,
+          "commerceIndicator": "internet",
+          "actionList": ["CONSUMER_AUTHENTICATION", "TOKEN_CREATE"],
+          "actionTokenTypes": [
+            "customer",
+            "paymentInstrument",
+            "shippingAddress",
+          ],
+          "authorizationOptions": {
+            "initiator": {"type": "customer", "storedCredentialUsed": "true"},
+            "aftIndicator": "true",
+            "fundingOptions": {
+              "initiator": {"type": "S"},
+            },
+          },
+        },
+        "orderInformation": {
+          "billTo": {
+            "country": "GB",
+            "lastName": "Samy",
+            "address2": "Hayes",
+            "address1": "12 Station Road",
+            "postalCode": "UB34JB",
+            "administrativeArea": "",
+            "firstName": "Ahmed",
+            "phoneNumber": "99998888777",
+            "district": "",
+            "locality": "Middle",
+            "buildingNumber": "12",
+            "email": "Visa@cybs.com",
+          },
+          "amountDetails": {
+            "totalAmount": amount.toString(),
+            "currency": currency,
+          },
+        },
+        "tokenInformation": {"transientTokenJwt": transientToken},
+        "deviceInformation": {
+          "ipAddress": "127.0.0.1",
+          "fingerprintSessionId": "{{{$guid}}]",
+          "httpAcceptBrowserValue": "application/json",
+          "httpAcceptContent": "application/json",
+          "httpBrowserLanguage": "en-US",
+          "httpBrowserJavaEnabled": false,
+          "httpBrowserJavaScriptEnabled": false,
+          "httpBrowserColorDepth": "24",
+          "httpBrowserScreenHeight": "1280",
+          "httpBrowserScreenWidth": "1280",
+          "httpBrowserTimeDifference": "330",
+          "userAgentBrowserValue":
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Safari/537.36 Edg/112.0.1722.48",
+        },
+        "consumerAuthenticationInformation": {
+          "referenceId": referenceId,
+          "returnUrl": returnUrl,
+          "deviceChannel": "Browser",
+        },
+        "acquirerInformation": {"merchantId": "aby_0528_mpessa"},
+        "recipientInformation": {
+          "accountId": "987654321",
+          "accountType": "99",
+          "address1": "AlpineEcoRoad",
+          "address2": "Address2value",
+          "firstName": "recFirstname",
+          "lastName": "resLastname",
+          "middleName": "recMiddletname",
+          "locality": "recipient_city",
+          "country": "GBR",
+          "postalCode": "571216",
+          "streetName": "Alpineecoroad",
+          "buildingNumber": "TulipAppartment",
+        },
+        "senderInformation": {
+          "account": {
+            "number": "154264765376576126571652675176",
+            "fundsSource": "02",
+          },
+          "firstName": "senderfirstname",
+          "middleName": "sendermiddlename",
+          "lastName": "senderLastname",
+          "postalCode": "654321",
+          "phoneNumber": "01234567892",
+          "address1": "Colorfulstreet123",
+          "locality": "Rotterdam",
+          "countryCode": "GBR",
+          "identificationNumber": "12345678910111213223",
+          "personalIdType": "TXIN",
+          "administrativeArea": "KA",
+          "type": "B",
+          "name": "ThomasSmith",
+          "referenceNumber": "15426476537657",
+        },
+        "merchantInformation": {
+          "vatRegistrationNumber": "15426476537657",
+          "merchantDescriptor": {
+            "name": "test",
+            "alternateName": "",
+            "contact": "",
+            "address1": "",
+            "locality": "MountainView",
+            "country": "",
+            "postalCode": "94044",
+            "administrativeArea": "CA",
+            "phone": "",
+            "url": "",
+            "countryOfOrigin": "",
+            "storeId": "",
+            "storeName": "",
+            "customerServicePhoneNumber": "",
+          },
+        },
+        "merchantDefinedInformation": [
+          {"key": "1", "value": "test value 1"},
+          {"key": "2", "value": "test value 2"},
+          {"key": "3", "value": "test value 3"},
+        ],
+      },
+    );
+
+    return response.data;
   }
 }

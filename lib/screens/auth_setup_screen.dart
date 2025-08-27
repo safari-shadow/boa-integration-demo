@@ -73,46 +73,9 @@ class _AuthSetupScreenState extends State<AuthSetupScreen> {
               'referenceId': referenceId,
             });
 
-            // return Container(
-            //   padding: const EdgeInsets.all(16),
-            //   child: Column(
-            //     mainAxisAlignment: MainAxisAlignment.center,
-            //     children: [
-            //       const Icon(Icons.check_circle, color: Colors.green, size: 48),
-            //       const SizedBox(height: 16),
-            //       const Text(
-            //         'Setup Complete',
-            //         style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            //       ),
-            //       const SizedBox(height: 24),
-            //       Container(
-            //         padding: const EdgeInsets.all(16),
-            //         decoration: BoxDecoration(
-            //           color: Colors.grey[200],
-            //           borderRadius: BorderRadius.circular(8),
-            //         ),
-            //         child: Column(
-            //           crossAxisAlignment: CrossAxisAlignment.start,
-            //           children: [
-            //             const Text(
-            //               'Response Data:',
-            //               style: TextStyle(fontWeight: FontWeight.bold),
-            //             ),
-            //             const SizedBox(height: 8),
-            //             SelectableText(
-            //               snapshot.data.toString(),
-            //               style: const TextStyle(fontFamily: 'monospace'),
-            //             ),
-            //           ],
-            //         ),
-            //       ),
-            //     ],
-            //   ),
-            // );
-
             return _DeviceDataCollectionScreen(
-              deviceDataCollectionUrl: 'deviceDataCollectionUrl',
-              accessToken: 'accessToken',
+              deviceDataCollectionUrl: deviceDataCollectionUrl,
+              accessToken: accessToken,
               onCollectionComplete: (Map<String, dynamic> data) {
                 // Handle completion
                 showDialog(
@@ -168,8 +131,14 @@ class _DeviceDataCollectionScreenState
         'Logger',
         onMessageReceived: (message) {
           // Parse the response from Cardinal
-          final data = json.decode(message.message);
-          print(message.message);
+          final data = json.decode(message.message) as Map<String, dynamic>;
+          if (data.containsKey('ddc')) {
+            // ddc received
+            print('DDC Data: ${json.decode(data['ddc'])}');
+          } else if (data.containsKey('deviceInfo')) {
+            // deviceInfo received
+            print('Device Info: ${data['deviceInfo']}');
+          }
 
           if (data['MessageType'] == 'profile.completed') {
             widget.onCollectionComplete(data);
@@ -203,7 +172,7 @@ class _DeviceDataCollectionScreenState
     final js = 'window.receiveDataCollectionConfig($config);';
 
     _controller.runJavaScript(js).catchError((e) {
-      debugPrint('Failed to inject device data collection config: $e');
+      print('Failed to inject device data collection config: $e');
     });
   }
 

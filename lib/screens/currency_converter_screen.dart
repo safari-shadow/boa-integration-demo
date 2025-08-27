@@ -89,6 +89,8 @@ class _CurrencyConverterScreenState extends State<CurrencyConverterScreen> {
           }
 
           if (asyncSnapshot.hasError || asyncSnapshot.data == null) {
+            print(asyncSnapshot.error);
+
             return const Center(child: Text('An error occured.'));
           }
 
