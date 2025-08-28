@@ -1,201 +1,150 @@
-import 'dart:convert';
+// import 'dart:convert';
 
-import 'package:flutter/material.dart';
-import 'package:webview_flutter/webview_flutter.dart';
-import 'package:boa_integration/services/api_service.dart';
+// import 'package:flutter/material.dart';
+// import 'package:webview_flutter/webview_flutter.dart';
+// import 'package:boa_integration/services/api_service.dart';
 
-class AuthSetupScreen extends StatefulWidget {
-  static const routeName = '/auth-setup';
+// class AuthSetupScreen extends StatefulWidget {
+//   static const routeName = '/auth-setup';
 
-  final String jti;
-  final String transientToken;
+//   final String jti;
+//   final String transientToken;
 
-  const AuthSetupScreen({
-    super.key,
-    required this.jti,
-    required this.transientToken,
-  });
+//   const AuthSetupScreen({
+//     super.key,
+//     required this.jti,
+//     required this.transientToken,
+//   });
 
-  @override
-  State<AuthSetupScreen> createState() => _AuthSetupScreenState();
-}
+//   @override
+//   State<AuthSetupScreen> createState() => _AuthSetupScreenState();
+// }
 
-class _AuthSetupScreenState extends State<AuthSetupScreen> {
-  late Future<dynamic> _setupFuture;
+// class _AuthSetupScreenState extends State<AuthSetupScreen> {
+//   late Future<dynamic> _setupFuture;
 
-  @override
-  void initState() {
-    super.initState();
-    _setupFuture = ApiService().doAuthSetup(widget.jti);
-  }
+//   @override
+//   void initState() {
+//     super.initState();
+//   }
 
-  @override
-  Widget build(BuildContext context) {
-    print('JTI: ${widget.jti}');
-    print('Transient Token: ${widget.transientToken}');
+//   @override
+//   Widget build(BuildContext context) {
 
-    return Scaffold(
-      body: Center(
-        child: FutureBuilder<dynamic>(
-          future: _setupFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const CircularProgressIndicator();
-            }
+//     return Scaffold(
+//       body: Center(
+//         child: FutureBuilder<dynamic>(
+//           future: _setupFuture,
+//           builder: (context, snapshot) {
+//             if (snapshot.connectionState == ConnectionState.waiting) {
+//               return const CircularProgressIndicator();
+//             }
 
-            if (snapshot.hasError) {
-              return Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.error_outline, color: Colors.red, size: 48),
-                  const SizedBox(height: 16),
-                  Text(
-                    '${snapshot.error}',
-                    style: const TextStyle(color: Colors.red),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              );
-            }
+//             if (snapshot.hasError) {
+//               return Column(
+//                 mainAxisAlignment: MainAxisAlignment.center,
+//                 children: [
+//                   const Icon(Icons.error_outline, color: Colors.red, size: 48),
+//                   const SizedBox(height: 16),
+//                   Text(
+//                     '${snapshot.error}',
+//                     style: const TextStyle(color: Colors.red),
+//                     textAlign: TextAlign.center,
+//                   ),
+//                 ],
+//               );
+//             }
 
-            final response = snapshot.data;
+//             return _DeviceDataCollectionScreen(
+//               deviceDataCollectionUrl: deviceDataCollectionUrl,
+//               accessToken: accessToken,
+//               onCollectionComplete: (Map<String, dynamic> data) {
+//                 // Handle completion
+//                 showDialog(
+//                   context: context,
+//                   builder: (context) => AlertDialog(
+//                     title: const Text('Device Data Collection Complete'),
+//                     content: Text('Response: ${jsonEncode(data)}'),
+//                     actions: [
+//                       TextButton(
+//                         onPressed: () => Navigator.of(context).pop(),
+//                         child: const Text('OK'),
+//                       ),
+//                     ],
+//                   ),
+//                 );
+//               },
+//             );
+//           },
+//         ),
+//       ),
+//     );
+//   }
+// }
 
-            final deviceDataCollectionUrl =
-                response['consumerAuthenticationInformation']['deviceDataCollectionUrl'];
-            final accessToken =
-                response['consumerAuthenticationInformation']['accessToken'];
-            final referenceId =
-                response['consumerAuthenticationInformation']['referenceId'];
+// class _DeviceDataCollectionScreen extends StatefulWidget {
+//   final String deviceDataCollectionUrl;
+//   final String accessToken;
+//   final Function(Map<String, dynamic>) onCollectionComplete;
 
-            print({
-              'deviceDataCollectionUrl': deviceDataCollectionUrl,
-              'accessToken': accessToken,
-              'referenceId': referenceId,
-            });
+//   const _DeviceDataCollectionScreen({
+//     required this.deviceDataCollectionUrl,
+//     required this.accessToken,
+//     required this.onCollectionComplete,
+//   });
 
-            return _DeviceDataCollectionScreen(
-              deviceDataCollectionUrl: deviceDataCollectionUrl,
-              accessToken: accessToken,
-              onCollectionComplete: (Map<String, dynamic> data) {
-                // Handle completion
-                showDialog(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: const Text('Device Data Collection Complete'),
-                    content: Text('Response: ${jsonEncode(data)}'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: const Text('OK'),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
+//   @override
+//   State<_DeviceDataCollectionScreen> createState() =>
+//       _DeviceDataCollectionScreenState();
+// }
 
-class _DeviceDataCollectionScreen extends StatefulWidget {
-  final String deviceDataCollectionUrl;
-  final String accessToken;
-  final Function(Map<String, dynamic>) onCollectionComplete;
+// class _DeviceDataCollectionScreenState
+//     extends State<_DeviceDataCollectionScreen> {
+//   late final WebViewController _controller;
+//   bool _isLoading = true;
 
-  const _DeviceDataCollectionScreen({
-    required this.deviceDataCollectionUrl,
-    required this.accessToken,
-    required this.onCollectionComplete,
-  });
+//   @override
+//   void initState() {
+//     super.initState();
 
-  @override
-  State<_DeviceDataCollectionScreen> createState() =>
-      _DeviceDataCollectionScreenState();
-}
+//     _controller = WebViewController()
+//       ..setJavaScriptMode(JavaScriptMode.unrestricted)
+//       ..setNavigationDelegate(
+//         NavigationDelegate(
+//           onPageFinished: (url) {
+//             _injectConfiguration();
+//             setState(() => _isLoading = false);
+//           },
+//           onWebResourceError: (error) {
+//             debugPrint('WebView error: ${error.description}');
+//           },
+//         ),
+//       )
+//       ..loadRequest(
+//         Uri.parse('${ApiService.microformLink}/boa-integration-ddc'),
+//       );
+//   }
 
-class _DeviceDataCollectionScreenState
-    extends State<_DeviceDataCollectionScreen> {
-  late final WebViewController _controller;
-  bool _isLoading = true;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..addJavaScriptChannel(
-        'Logger',
-        onMessageReceived: (message) {
-          // Parse the response from Cardinal
-          final data = json.decode(message.message) as Map<String, dynamic>;
-          if (data.containsKey('ddc')) {
-            // ddc received
-            print('DDC Data: ${json.decode(data['ddc'])}');
-          } else if (data.containsKey('deviceInfo')) {
-            // deviceInfo received
-            print('Device Info: ${data['deviceInfo']}');
-          }
-
-          if (data['MessageType'] == 'profile.completed') {
-            widget.onCollectionComplete(data);
-            // Close this screen after successful collection
-            Navigator.of(context).pop();
-          }
-        },
-      )
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageFinished: (url) {
-            _injectConfiguration();
-            setState(() => _isLoading = false);
-          },
-          onWebResourceError: (error) {
-            debugPrint('WebView error: ${error.description}');
-          },
-        ),
-      )
-      ..loadRequest(
-        Uri.parse('${ApiService.microformLink}/boa-integration-ddc'),
-      );
-  }
-
-  void _injectConfiguration() {
-    final config = jsonEncode({
-      'deviceDataCollectionUrl': widget.deviceDataCollectionUrl,
-      'accessToken': widget.accessToken,
-    });
-
-    final js = 'window.receiveDataCollectionConfig($config);';
-
-    _controller.runJavaScript(js).catchError((e) {
-      print('Failed to inject device data collection config: $e');
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Device Data Collection')),
-      body: Stack(
-        children: [
-          WebViewWidget(controller: _controller),
-          if (_isLoading)
-            const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Collecting device data...'),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
+//   @override
+//   Widget build(BuildContext context) {
+//     return Scaffold(
+//       appBar: AppBar(title: const Text('Device Data Collection')),
+//       body: Stack(
+//         children: [
+//           WebViewWidget(controller: _controller),
+//           if (_isLoading)
+//             const Center(
+//               child: Column(
+//                 mainAxisAlignment: MainAxisAlignment.center,
+//                 children: [
+//                   CircularProgressIndicator(),
+//                   SizedBox(height: 16),
+//                   Text('Collecting device data...'),
+//                 ],
+//               ),
+//             ),
+//         ],
+//       ),
+//     );
+//   }
+// }

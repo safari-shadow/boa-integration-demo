@@ -1,14 +1,11 @@
 import 'dart:convert';
 
-import 'package:boa_integration/screens/auth_setup_screen.dart';
 import 'package:boa_integration/services/api_service.dart';
 import 'package:boa_integration/services/json_services.dart';
+import 'package:boa_integration/services/overlay_entry_service.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:jose/jose.dart';
 import 'package:webview_flutter/webview_flutter.dart';
-// import 'package:webview_flutter_android/webview_flutter_android.dart';
-// import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 class MicroformScreen extends StatefulWidget {
   static const routeName = '/microform';
@@ -33,6 +30,7 @@ class MicroformScreen extends StatefulWidget {
 class _MicroformScreenState extends State<MicroformScreen> {
   late final WebViewController _controller;
   String? transientToken;
+  final overlayEntry = OverlayEntryService();
 
   @override
   void initState() {
@@ -42,11 +40,36 @@ class _MicroformScreenState extends State<MicroformScreen> {
     controller
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..addJavaScriptChannel(
-        'Logger',
+        'MicroformHandler',
+        onMessageReceived: (message) async {
+          final data = json.decode(message.message) as Map<String, dynamic>;
+          transientToken = data['token'];
+          setState(() {});
+
+          await Future.delayed(const Duration(seconds: 3));
+
+          if (transientToken != null) {
+            _validateTransientToken(transientToken!);
+            _doAuthSetup();
+
+            if (mounted) overlayEntry.showOverlay(context);
+          }
+        },
+      )
+      ..addJavaScriptChannel(
+        'AuthSetupHandler',
         onMessageReceived: (message) {
-          setState(() {
-            transientToken = message.message;
-          });
+          // Parse the response from Cardinal
+          final data = json.decode(message.message) as Map<String, dynamic>;
+          if (data.containsKey('ddc')) {
+            // ddc received
+            print('DDC Data: ${json.decode(data['ddc'])}');
+          } else if (data.containsKey('deviceInfo')) {
+            // deviceInfo received
+            print('Device Info: ${data['deviceInfo']}');
+          }
+
+          overlayEntry.removeOverlay();
         },
       )
       ..setNavigationDelegate(
@@ -59,7 +82,9 @@ class _MicroformScreenState extends State<MicroformScreen> {
           },
         ),
       )
-      ..loadRequest(Uri.parse('${ApiService.microformLink}/boa-integration'));
+      ..loadRequest(
+        Uri.parse('${ApiService.microformLink}/boa-integration-main'),
+      );
 
     _controller = controller;
   }
@@ -99,6 +124,48 @@ class _MicroformScreenState extends State<MicroformScreen> {
     }
   }
 
+  Future<void> _doAuthSetup() async {
+    final decodedTransientResponse = JsonServices.decodeJWT(transientToken!);
+
+    final jti = decodedTransientResponse['payload']['jti'] as String;
+
+    final response = await ApiService().doAuthSetup(jti);
+
+    final deviceDataCollectionUrl =
+        response['consumerAuthenticationInformation']['deviceDataCollectionUrl'];
+    final accessToken =
+        response['consumerAuthenticationInformation']['accessToken'];
+    final referenceId =
+        response['consumerAuthenticationInformation']['referenceId'];
+
+    print({
+      'deviceDataCollectionUrl': deviceDataCollectionUrl,
+      'accessToken': accessToken,
+      'referenceId': referenceId,
+    });
+
+    _injectAuthSetupConfiguration(
+      url: deviceDataCollectionUrl,
+      token: accessToken,
+    );
+  }
+
+  void _injectAuthSetupConfiguration({
+    required String url,
+    required String token,
+  }) {
+    final config = jsonEncode({
+      'deviceDataCollectionUrl': url,
+      'accessToken': token,
+    });
+
+    final js = 'window.receiveDataCollectionConfig($config);';
+
+    _controller.runJavaScript(js).catchError((e) {
+      print('Failed to inject device data collection config: $e');
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -107,124 +174,7 @@ class _MicroformScreenState extends State<MicroformScreen> {
           transientToken == null ? 'Enter Card Information' : 'Transient Token',
         ),
       ),
-      body: transientToken == null
-          ? WebViewWidget(controller: _controller)
-          : Builder(
-              builder: (context) {
-                final showSnackBar = ScaffoldMessenger.of(context).showSnackBar;
-                _validateTransientToken(transientToken!).then((value) {
-                  if (value != null) {
-                    showSnackBar(
-                      SnackBar(
-                        content: Text('Token validation failed: $value'),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                    return;
-                  }
-                  showSnackBar(
-                    SnackBar(
-                      content: Text('Token is valid!!'),
-                      backgroundColor: Colors.green,
-                    ),
-                  );
-                });
-
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black12,
-                              blurRadius: 8,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          children: [
-                            Text(
-                              'Transient Token:',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            SelectableText(
-                              transientToken ?? '',
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: Colors.blueGrey,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 20),
-                            Row(
-                              children: [
-                                ElevatedButton.icon(
-                                  icon: Icon(Icons.copy),
-                                  label: Text('Copy to Clipboard'),
-                                  onPressed: () async {
-                                    final showSnackBar = ScaffoldMessenger.of(
-                                      context,
-                                    ).showSnackBar;
-
-                                    if (transientToken != null) {
-                                      await Clipboard.setData(
-                                        ClipboardData(text: transientToken!),
-                                      );
-                                      showSnackBar(
-                                        SnackBar(
-                                          content: Text('Copied to clipboard!'),
-                                        ),
-                                      );
-                                    }
-                                  },
-                                ),
-                                const Spacer(),
-                                ElevatedButton.icon(
-                                  icon: Icon(Icons.navigate_next),
-                                  label: Text('Do Setup'),
-                                  onPressed: () async {
-                                    final decodedTransientResponse =
-                                        JsonServices.decodeJWT(transientToken!);
-
-                                    print(
-                                      'Decoded Transient Token: $decodedTransientResponse',
-                                    );
-
-                                    final jti =
-                                        decodedTransientResponse['payload']['jti']
-                                            as String;
-
-                                    if (context.mounted) {
-                                      Navigator.of(context).pushNamed(
-                                        AuthSetupScreen.routeName,
-                                        arguments: {
-                                          'jti': jti,
-                                          'transientToken': transientToken,
-                                        },
-                                      );
-                                    }
-                                  },
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
+      body: WebViewWidget(controller: _controller),
     );
   }
 }

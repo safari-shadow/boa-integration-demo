@@ -1,4 +1,4 @@
-import 'package:boa_integration/screens/auth_setup_screen.dart';
+// import 'package:boa_integration/screens/auth_setup_screen.dart';
 import 'package:flutter/material.dart';
 
 import 'screens/add_money_screen.dart';
@@ -43,15 +43,15 @@ class MyApp extends StatelessWidget {
             jwk: jwk,
           );
         },
-        AuthSetupScreen.routeName: (context) {
-          final args =
-              ModalRoute.of(context)?.settings.arguments
-                  as Map<String, dynamic>;
-          final jti = args['jti'] as String;
-          final transientToken = args['transientToken'] as String;
+        // AuthSetupScreen.routeName: (context) {
+        //   final args =
+        //       ModalRoute.of(context)?.settings.arguments
+        //           as Map<String, dynamic>;
+        //   final jti = args['jti'] as String;
+        //   final transientToken = args['transientToken'] as String;
 
-          return AuthSetupScreen(jti: jti, transientToken: transientToken);
-        },
+        //   return AuthSetupScreen(jti: jti, transientToken: transientToken);
+        // },
       },
       debugShowCheckedModeBanner: false,
     );
