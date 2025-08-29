@@ -102,12 +102,8 @@ class ApiService {
         },
       );
 
-      print(response.data);
-
       return response.data;
     } catch (e) {
-      print(e);
-
       rethrow;
     }
   }
@@ -145,11 +141,26 @@ class ApiService {
   }
 
   Future<dynamic> doEnrollmentCheck({
-    required String guid,
+    required Map<String, dynamic> deviceInfo,
     required String transientToken,
     required String referenceId,
     required double amount,
     String currency = 'USD',
+    List<String> actionList = const ['CONSUMER_AUTHENTICATION'],
+    Map<String, dynamic> billTo = const {
+      "country": "GB",
+      "lastName": "Samy",
+      "address2": "Hayes",
+      "address1": "12 Station Road",
+      "postalCode": "UB34JB",
+      "administrativeArea": "",
+      "firstName": "Ahmed",
+      "phoneNumber": "99998888777",
+      "district": "",
+      "locality": "Middle",
+      "buildingNumber": "12",
+      "email": "Visa@cybs.com",
+    },
   }) async {
     final token = await _generateAccessToken();
 
@@ -158,7 +169,7 @@ class ApiService {
     }
 
     final returnUrl =
-        "https://webhook.site/4c2ed805-b3b9-4312-8500-9e8812a69176";
+        "https://webhook.site/3b2ad459-ef78-40f8-a0d0-338dca1043d2";
 
     final response = await _dio.post(
       '$_baseUrl$_enrollmentCheck',
@@ -167,12 +178,7 @@ class ApiService {
         "processingInformation": {
           "capture": true,
           "commerceIndicator": "internet",
-          "actionList": ["CONSUMER_AUTHENTICATION", "TOKEN_CREATE"],
-          "actionTokenTypes": [
-            "customer",
-            "paymentInstrument",
-            "shippingAddress",
-          ],
+          "actionList": actionList,
           "authorizationOptions": {
             "initiator": {"type": "customer", "storedCredentialUsed": "true"},
             "aftIndicator": "true",
@@ -182,41 +188,14 @@ class ApiService {
           },
         },
         "orderInformation": {
-          "billTo": {
-            "country": "GB",
-            "lastName": "Samy",
-            "address2": "Hayes",
-            "address1": "12 Station Road",
-            "postalCode": "UB34JB",
-            "administrativeArea": "",
-            "firstName": "Ahmed",
-            "phoneNumber": "99998888777",
-            "district": "",
-            "locality": "Middle",
-            "buildingNumber": "12",
-            "email": "Visa@cybs.com",
-          },
+          "billTo": billTo,
           "amountDetails": {
             "totalAmount": amount.toString(),
             "currency": currency,
           },
         },
         "tokenInformation": {"transientTokenJwt": transientToken},
-        "deviceInformation": {
-          "ipAddress": "127.0.0.1",
-          "fingerprintSessionId": "{{{$guid}}]",
-          "httpAcceptBrowserValue": "application/json",
-          "httpAcceptContent": "application/json",
-          "httpBrowserLanguage": "en-US",
-          "httpBrowserJavaEnabled": false,
-          "httpBrowserJavaScriptEnabled": false,
-          "httpBrowserColorDepth": "24",
-          "httpBrowserScreenHeight": "1280",
-          "httpBrowserScreenWidth": "1280",
-          "httpBrowserTimeDifference": "330",
-          "userAgentBrowserValue":
-              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Safari/537.36 Edg/112.0.1722.48",
-        },
+        "deviceInformation": deviceInfo,
         "consumerAuthenticationInformation": {
           "referenceId": referenceId,
           "returnUrl": returnUrl,
@@ -283,6 +262,8 @@ class ApiService {
         ],
       },
     );
+
+    print(jsonEncode(response.data));
 
     return response.data;
   }
