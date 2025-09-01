@@ -45,6 +45,8 @@ class ApiService {
         queryParameters: {'grant_type': 'client_credentials'},
       );
 
+      print('Access Token: ${response.data['access_token']}');
+
       return response.data['access_token'];
     } catch (e) {
       return null;
@@ -115,6 +117,8 @@ class ApiService {
     if (token != null) {
       _addAccessToken(token);
     }
+
+    print(jti);
 
     try {
       final response = await _dio.post(

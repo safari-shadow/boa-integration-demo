@@ -17,4 +17,15 @@ class JsonServices {
 
     return {'header': header, 'payload': payload, 'signature': parts[2]};
   }
+
+  static Map<String, dynamic> decodePareq(String pareq) {
+    try {
+      String normalizedInput = base64Url.normalize(pareq);
+      final bytes = base64Url.decode(normalizedInput);
+      return json.decode(utf8.decode(bytes)) as Map<String, dynamic>;
+    } catch (e) {
+      print('Error decoding PAREQ: $e');
+      return {};
+    }
+  }
 }

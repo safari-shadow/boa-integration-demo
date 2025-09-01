@@ -28,6 +28,11 @@ class MicroformScreen extends StatefulWidget {
 }
 
 class _MicroformScreenState extends State<MicroformScreen> {
+  static const microformPageUrl =
+      '${ApiService.microformLink}/boa-integration-main/';
+  static const stepupPageUrl =
+      '${ApiService.microformLink}/boa-integration-ddc/';
+
   late final WebViewController _controller;
   String? transientToken, referenceId;
   Map<String, dynamic>? deviceInfo, ddcData;
@@ -86,19 +91,31 @@ class _MicroformScreenState extends State<MicroformScreen> {
           overlayEntry.removeOverlay();
         },
       )
+      ..addJavaScriptChannel(
+        'StepUpHandler',
+        onMessageReceived: (message) async {
+          final data = json.decode(message.message) as Map<String, dynamic>;
+          print('Step-up challenge response: $data');
+          // Handle the step-up challenge response here
+        },
+      )
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (url) {
-            _injectMicroformConfig();
+            if (url == microformPageUrl) {
+              // Inject Microform configuration when the page is loaded
+              _injectMicroformConfig();
+            } else {
+              print('Page is not microform url.');
+              print({'Url: ': url, 'Microform Url: ': microformPageUrl});
+            }
           },
           onWebResourceError: (error) {
             debugPrint('WebView error: ${error.description}');
           },
         ),
       )
-      ..loadRequest(
-        Uri.parse('${ApiService.microformLink}/boa-integration-main'),
-      );
+      ..loadRequest(Uri.parse(microformPageUrl));
 
     _controller = controller;
   }
@@ -185,6 +202,14 @@ class _MicroformScreenState extends State<MicroformScreen> {
   Future<void> _doEnrollmentCheck({
     required Map<String, dynamic> deviceInfo,
   }) async {
+    Map<String, Map<String, dynamic>> screenSizes = {
+      "01": {"width": 250, "height": 400},
+      "02": {"width": 390, "height": 400},
+      "03": {"width": 500, "height": 600},
+      "04": {"width": 600, "height": 400},
+      "05": {"width": "100vw", "height": "100vh"},
+    };
+
     final response = await ApiService().doEnrollmentCheck(
       deviceInfo: deviceInfo,
       transientToken: transientToken!,
@@ -201,11 +226,14 @@ class _MicroformScreenState extends State<MicroformScreen> {
     final status = response['status'] as String;
 
     if (status == 'PENDING_AUTHENTICATION') {
-      print('Challenge is required. Proceeding with authentication challenge.');
-
       final authenticationTransactionId =
           response['consumerAuthenticationInformation']['authenticationTransactionId']
               as String;
+      final veresEnrolled =
+          response['consumerAuthenticationInformation']['veresEnrolled']
+              as String;
+
+      // required for stepup challenge
       final accessToken =
           response['consumerAuthenticationInformation']['accessToken']
               as String;
@@ -213,17 +241,52 @@ class _MicroformScreenState extends State<MicroformScreen> {
           response['consumerAuthenticationInformation']['stepUpUrl'] as String;
       final pareq =
           response['consumerAuthenticationInformation']['pareq'] as String;
-      final veresEnrolled =
-          response['consumerAuthenticationInformation']['veresEnrolled']
-              as String;
+
+      final decodedPareq = JsonServices.decodePareq(pareq);
+      print('Decoded PAREQ: $decodedPareq');
+
+      final width = screenSizes[decodedPareq['challengeWindowSize']]?['width'];
+      final height =
+          screenSizes[decodedPareq['challengeWindowSize']]?['height'];
+
+      _controller.setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (url) {
+            if (url == stepupPageUrl) {
+              // Inject Step-up configuration when the step-up page is loaded
+              _injectStepUpConfiguration(
+                stepUpUrl: stepUpUrl,
+                accessToken: accessToken,
+                pareq: pareq,
+                width: width.toString(),
+                height: height.toString(),
+              );
+            }
+          },
+          onWebResourceError: (error) {
+            debugPrint('WebView error: ${error.description}');
+          },
+        ),
+      );
+
+      // invoke the step up page here
+      _controller.loadRequest(
+        Uri.parse('${ApiService.microformLink}/boa-integration-ddc'),
+      );
+
+      print({
+        'authenticationTransactionId': authenticationTransactionId,
+        'veresEnrolled': veresEnrolled,
+        'accessToken': accessToken,
+        'stepUpUrl': stepUpUrl,
+        'pareq': pareq,
+        'width': width,
+        'height': height,
+      });
 
       final message = response['errorInformation']['message'] as String;
       print('Enrollment Check Error: $message');
     } else if (status == 'AUTHORIZED') {
-      print(
-        'No challenge required. Proceeding without authentication challenge.',
-      );
-
       final eci =
           response['consumerAuthenticationInformation']['eci'] as String;
       final paresState =
@@ -247,11 +310,48 @@ class _MicroformScreenState extends State<MicroformScreen> {
           response['tokenInformation']['instrumentIdentifier']['id'] as String;
       final customerId =
           response['tokenInformation']['customer']['id'] as String;
+
+      print({
+        'eci: ': eci,
+        'paresState: ': paresState,
+        'veresEnrolled: ': veresEnrolled,
+        'specificationVersion: ': specificationVersion,
+        'scheme: ': scheme,
+        'accountType: ': accountType,
+        'binCountry: ': binCountry,
+        'responseCode: ': responseCode,
+        'earlyDecision: ': earlyDecision,
+        'instrumentIdentifierId: ': instrumentIdentifierId,
+        'customerId: ': customerId,
+      });
     } else {
       final message =
           response['errorInformation']['message'] as String? ?? 'Unknown error';
       print('Enrollment Check Error: $message');
     }
+  }
+
+  // Step 4: Handle Challenge (if required)
+  void _injectStepUpConfiguration({
+    required String stepUpUrl,
+    required String accessToken,
+    required String pareq,
+    required String width,
+    required String height,
+  }) {
+    final config = jsonEncode({
+      'stepUpUrl': stepUpUrl,
+      'accessToken': accessToken,
+      'pareq': pareq,
+      'width': width,
+      'height': height,
+    });
+
+    final js = 'window.receiveStepUpConfig($config);';
+
+    _controller.runJavaScript(js).catchError((e) {
+      debugPrint('Failed to inject step-up config: $e');
+    });
   }
 
   @override
