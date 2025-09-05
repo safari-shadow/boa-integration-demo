@@ -32,6 +32,8 @@ class _MicroformScreenState extends State<MicroformScreen> {
       '${ApiService.microformLink}/boa-integration-main/';
   static const stepupPageUrl =
       '${ApiService.microformLink}/boa-integration-ddc/';
+  static const challengeResultUrl =
+      'https://webhook.site/3b2ad459-ef78-40f8-a0d0-338dca1043d2';
 
   late final WebViewController _controller;
   String? transientToken, referenceId;
@@ -52,8 +54,6 @@ class _MicroformScreenState extends State<MicroformScreen> {
           transientToken = data['token'];
           setState(() {});
 
-          await Future.delayed(const Duration(seconds: 3));
-
           if (transientToken != null) {
             _validateTransientToken(transientToken!);
             _doAuthSetup();
@@ -69,34 +69,20 @@ class _MicroformScreenState extends State<MicroformScreen> {
           final data = json.decode(message.message) as Map<String, dynamic>;
           if (data.containsKey('ddc')) {
             // ddc received
-            // print('DDC Data: ${json.decode(data['ddc'])}');
             ddcData = json.decode(data['ddc']) as Map<String, dynamic>;
           } else if (data.containsKey('deviceInfo')) {
             // deviceInfo received
-            // print('Device Info: ${data['deviceInfo']}');
             deviceInfo = data['deviceInfo'] as Map<String, dynamic>;
           }
 
-          print('DDC Data: ${ddcData == null}');
-          print('Device Info: ${deviceInfo == null}');
-
           if (deviceInfo != null && ddcData != null) {
-            print('Both DDC and Device Info received:');
-            print('DDC Data: $ddcData');
-            print('Device Info: $deviceInfo');
-
             await _doEnrollmentCheck(deviceInfo: deviceInfo!);
           }
+          // else {
+          //   overlayEntry.removeOverlay();
 
-          overlayEntry.removeOverlay();
-        },
-      )
-      ..addJavaScriptChannel(
-        'StepUpHandler',
-        onMessageReceived: (message) async {
-          final data = json.decode(message.message) as Map<String, dynamic>;
-          print('Step-up challenge response: $data');
-          // Handle the step-up challenge response here
+          //   _showErrorMessageAndAbortPayment(null);
+          // }
         },
       )
       ..setNavigationDelegate(
@@ -105,9 +91,6 @@ class _MicroformScreenState extends State<MicroformScreen> {
             if (url == microformPageUrl) {
               // Inject Microform configuration when the page is loaded
               _injectMicroformConfig();
-            } else {
-              print('Page is not microform url.');
-              print({'Url: ': url, 'Microform Url: ': microformPageUrl});
             }
           },
           onWebResourceError: (error) {
@@ -170,12 +153,6 @@ class _MicroformScreenState extends State<MicroformScreen> {
         response['consumerAuthenticationInformation']['accessToken'];
     referenceId = response['consumerAuthenticationInformation']['referenceId'];
 
-    print({
-      'deviceDataCollectionUrl': deviceDataCollectionUrl,
-      'accessToken': accessToken,
-      'referenceId': referenceId,
-    });
-
     _injectAuthSetupConfiguration(
       url: deviceDataCollectionUrl,
       token: accessToken,
@@ -214,23 +191,15 @@ class _MicroformScreenState extends State<MicroformScreen> {
       deviceInfo: deviceInfo,
       transientToken: transientToken!,
       referenceId: referenceId ?? '',
+      returnUrl: challengeResultUrl,
       amount: 10.0,
     );
-
-    print('Enrollment Check Response: ');
-    final keys = response.keys;
-    for (var key in keys) {
-      print('$key: ${response[key]}');
-    }
 
     final status = response['status'] as String;
 
     if (status == 'PENDING_AUTHENTICATION') {
       final authenticationTransactionId =
           response['consumerAuthenticationInformation']['authenticationTransactionId']
-              as String;
-      final veresEnrolled =
-          response['consumerAuthenticationInformation']['veresEnrolled']
               as String;
 
       // required for stepup challenge
@@ -243,7 +212,6 @@ class _MicroformScreenState extends State<MicroformScreen> {
           response['consumerAuthenticationInformation']['pareq'] as String;
 
       final decodedPareq = JsonServices.decodePareq(pareq);
-      print('Decoded PAREQ: $decodedPareq');
 
       final width = screenSizes[decodedPareq['challengeWindowSize']]?['width'];
       final height =
@@ -257,9 +225,9 @@ class _MicroformScreenState extends State<MicroformScreen> {
               _injectStepUpConfiguration(
                 stepUpUrl: stepUpUrl,
                 accessToken: accessToken,
-                pareq: pareq,
                 width: width.toString(),
                 height: height.toString(),
+                transactionReference: authenticationTransactionId,
               );
             }
           },
@@ -270,22 +238,8 @@ class _MicroformScreenState extends State<MicroformScreen> {
       );
 
       // invoke the step up page here
-      _controller.loadRequest(
-        Uri.parse('${ApiService.microformLink}/boa-integration-ddc'),
-      );
-
-      print({
-        'authenticationTransactionId': authenticationTransactionId,
-        'veresEnrolled': veresEnrolled,
-        'accessToken': accessToken,
-        'stepUpUrl': stepUpUrl,
-        'pareq': pareq,
-        'width': width,
-        'height': height,
-      });
-
-      final message = response['errorInformation']['message'] as String;
-      print('Enrollment Check Error: $message');
+      _controller.loadRequest(Uri.parse(stepupPageUrl));
+      overlayEntry.removeOverlay();
     } else if (status == 'AUTHORIZED') {
       final eci =
           response['consumerAuthenticationInformation']['eci'] as String;
@@ -324,10 +278,14 @@ class _MicroformScreenState extends State<MicroformScreen> {
         'instrumentIdentifierId: ': instrumentIdentifierId,
         'customerId: ': customerId,
       });
+
+      // TODO: show success message
     } else {
-      final message =
-          response['errorInformation']['message'] as String? ?? 'Unknown error';
-      print('Enrollment Check Error: $message');
+      overlayEntry.removeOverlay();
+
+      final message = response['errorInformation']?['message'] as String?;
+
+      _showErrorMessageAndAbortPayment(message);
     }
   }
 
@@ -335,16 +293,33 @@ class _MicroformScreenState extends State<MicroformScreen> {
   void _injectStepUpConfiguration({
     required String stepUpUrl,
     required String accessToken,
-    required String pareq,
     required String width,
     required String height,
+    required String transactionReference,
   }) {
+    _controller.addJavaScriptChannel(
+      'StepUpHandler',
+      onMessageReceived: (message) async {
+        final data = json.decode(message.message) as Map<String, dynamic>;
+
+        // Handle the step-up challenge response here and if verified, do validation
+        final verified = data['data']['verified'] as bool;
+        if (verified) {
+          await _doValidation(transactionReference);
+        } else {
+          overlayEntry.removeOverlay();
+
+          _showErrorMessageAndAbortPayment('Otp verification failed.');
+        }
+      },
+    );
+
     final config = jsonEncode({
       'stepUpUrl': stepUpUrl,
       'accessToken': accessToken,
-      'pareq': pareq,
       'width': width,
       'height': height,
+      'transactionReference': transactionReference,
     });
 
     final js = 'window.receiveStepUpConfig($config);';
@@ -354,15 +329,139 @@ class _MicroformScreenState extends State<MicroformScreen> {
     });
   }
 
+  // Step 5: Receive challenge response and do validation
+  Future<void> _doValidation(String transactionReference) async {
+    final dummyResponse = {
+      "_links": {
+        "void": {
+          "method": "POST",
+          "href": "/pts/v2/payments/7277811605386388904951/voids",
+        },
+        "self": {
+          "method": "GET",
+          "href": "/pts/v2/payments/7277811605386388904951",
+        },
+      },
+      "clientReferenceInformation": {"code": "MID_1234"},
+      "consumerAuthenticationInformation": {
+        "indicator": "vbv",
+        "eciRaw": "05",
+        "authenticationResult": "0",
+        "strongAuthentication": {"OutageExemptionIndicator": "0"},
+        "authenticationStatusMsg": "Success",
+        "eci": "05",
+        "token":
+            "Axj//wSTiofs15m3FRv3ABEg3YMXDVo0Yw2MxvKlNJKe/FFVvhgKe/FFVvh6QLoohZwyaSZejFsgHAGA6Tiofs15m3FRv3AAZUAs",
+        "paresStatus": "Y",
+        "cavv": "AAIBBYNoEwAAACcKhAJkdQAAAAA=",
+        "xid": "AAIBBYNoEwAAACcKhAJkdQAAAAA=",
+        "directoryServerTransactionId": "e68c8478-2c8b-4d5b-9b42-8b81dde6f7dc",
+        "threeDSServerTransactionId": "dde35f45-47ac-4b2d-846f-44b84d301a43",
+        "specificationVersion": "2.2.0",
+        "acsTransactionId": "f088bb2b-4e95-490f-bd23-cddefd908fd8",
+      },
+      "id": "7277811605386388904951",
+      "orderInformation": {
+        "amountDetails": {
+          "totalAmount": "13.00",
+          "authorizedAmount": "13.00",
+          "currency": "USD",
+        },
+      },
+      "paymentAccountInformation": {
+        "card": {"type": "001"},
+      },
+      "paymentInformation": {
+        "tokenizedCard": {"type": "001"},
+        "scheme": "VISA CREDIT",
+        "bin": "400000",
+        "accountType": "Visa Traditional",
+        "card": {"bin": "400000", "type": "VISA"},
+        "issuer": "INTL HDQTRS-CENTER OWNED",
+        "binCountry": "US",
+      },
+      "pointOfSaleInformation": {"terminalId": "111111"},
+      "processorInformation": {
+        "approvalCode": "888888",
+        "networkTransactionId": "123456789619999",
+        "transactionId": "123456789619999",
+        "responseCode": "100",
+        "avs": {"code": "X", "codeRaw": "I1"},
+      },
+      "reconciliationId": "70185441C1L7JJ4I",
+      "riskInformation": {
+        "localTime": "12:12:40",
+        "score": {
+          "result": "62",
+          "factorCodes": ["H", "Z"],
+          "modelUsed": "default_uk",
+        },
+        "infoCodes": {
+          "address": ["COR-BA", "MM-BIN"],
+          "globalVelocity": ["VEL-NAME", "VELI-CC", "VELL-CC", "VELV-CC"],
+          "suspicious": ["MUL-EM"],
+          "identityChange": [
+            "MORPH-B",
+            "MORPH-C",
+            "MORPH-E",
+            "MORPH-P",
+            "MORPH-S",
+          ],
+        },
+        "profile": {"earlyDecision": "ACCEPT"},
+        "casePriority": "3",
+      },
+      "status": "AUTHORIZED",
+      "submitTimeUtc": "2024-10-01T11:12:41Z",
+      "tokenInformation": {
+        "instrumentidentifierNew": true,
+        "instrumentIdentifier": {
+          "state": "ACTIVE",
+          "id": "7032100000061582503",
+        },
+        "shippingAddress": {"id": "23691A65D4D19F94E063AF598E0AEB6A"},
+        "paymentInstrument": {"id": "23691A87F22CA004E063AF598E0A4236"},
+        "customer": {"id": "23693ABE6C72A001E063AF598E0ACC52"},
+      },
+    };
+
+    try {
+      final response = await ApiService().doValidation(
+        deviceInfo: deviceInfo!,
+        transientToken: transientToken!,
+        authTransactionId: transactionReference,
+        amount: 10.0,
+      );
+
+      final status = response['status'] as String;
+
+      if (status == 'AUTHORIZED') {
+        // TODO: show success message
+      } else {
+        final message = response['errorInformation']?['message'] as String?;
+
+        _showErrorMessageAndAbortPayment(message);
+      }
+    } catch (e) {
+      overlayEntry.removeOverlay();
+
+      _showErrorMessageAndAbortPayment(null);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          transientToken == null ? 'Enter Card Information' : 'Transient Token',
-        ),
-      ),
+      appBar: AppBar(title: const Text('Enter Card Information')),
       body: WebViewWidget(controller: _controller),
     );
+  }
+
+  void _showErrorMessageAndAbortPayment(String? message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message ?? 'Error Processing Payment.')),
+    );
+
+    Navigator.pop(context);
   }
 }

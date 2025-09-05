@@ -17,6 +17,7 @@ class ApiService {
   static const _captureContext = '/api/payments/capture-context';
   static const _authSetup = '/api/payments/setup';
   static const _enrollmentCheck = '/api/payments/enrollment';
+  static const _validation = '/api/payments/validation';
 
   static final ApiService _singleton = ApiService._instance();
 
@@ -44,8 +45,6 @@ class ApiService {
         '$_baseUrl$_authToken',
         queryParameters: {'grant_type': 'client_credentials'},
       );
-
-      print('Access Token: ${response.data['access_token']}');
 
       return response.data['access_token'];
     } catch (e) {
@@ -118,8 +117,6 @@ class ApiService {
       _addAccessToken(token);
     }
 
-    print(jti);
-
     try {
       final response = await _dio.post(
         '$_baseUrl$_authSetup',
@@ -149,6 +146,7 @@ class ApiService {
     required String transientToken,
     required String referenceId,
     required double amount,
+    required String returnUrl,
     String currency = 'USD',
     List<String> actionList = const ['CONSUMER_AUTHENTICATION'],
     Map<String, dynamic> billTo = const {
@@ -171,9 +169,6 @@ class ApiService {
     if (token != null) {
       _addAccessToken(token);
     }
-
-    final returnUrl =
-        "https://webhook.site/3b2ad459-ef78-40f8-a0d0-338dca1043d2";
 
     final response = await _dio.post(
       '$_baseUrl$_enrollmentCheck',
@@ -268,6 +263,140 @@ class ApiService {
     );
 
     print(jsonEncode(response.data));
+
+    return response.data;
+  }
+
+  Future<dynamic> doValidation({
+    required Map<String, dynamic> deviceInfo,
+    required String transientToken,
+    required String authTransactionId,
+    required double amount,
+    String currency = 'USD',
+    List<String> actionList = const ['CONSUMER_AUTHENTICATION'],
+    Map<String, dynamic> billTo = const {
+      "country": "GB",
+      "lastName": "Samy",
+      "address2": "Hayes",
+      "address1": "12 Station Road",
+      "postalCode": "UB34JB",
+      "administrativeArea": "",
+      "firstName": "Ahmed",
+      "phoneNumber": "99998888777",
+      "district": "",
+      "locality": "Middle",
+      "buildingNumber": "12",
+      "email": "Visa@cybs.com",
+    },
+  }) async {
+    final token = await _generateAccessToken();
+
+    if (token != null) {
+      _addAccessToken(token);
+    }
+
+    final requestBody = {
+      "clientReferenceInformation": {"code": "AFT_1234"},
+      "processingInformation": {
+        "capture": true,
+        "actionList": actionList,
+        "authorizationOptions": {
+          "initiator": {"type": "customer", "storedCredentialUsed": "true"},
+          "aftIndicator": "true",
+          "fundingOptions": {
+            "initiator": {"type": "S"},
+          },
+        },
+      },
+      "orderInformation": {
+        "billTo": billTo,
+        "amountDetails": {
+          "totalAmount": amount.toString(),
+          "currency": currency,
+        },
+      },
+      "tokenInformation": {"transientTokenJwt": transientToken},
+      "deviceInformation": {
+        "ipAddress": deviceInfo['ipAddress'],
+        "fingerprintSessionId": deviceInfo['fingerprintSessionId'],
+      },
+      "consumerAuthenticationInformation": {
+        "authenticationTransactionId": authTransactionId,
+      },
+      "acquirerInformation": {"merchantId": "aby_0528_mpessa"},
+      "recipientInformation": {
+        "accountId": "987654321",
+        "accountType": "99",
+        "address1": "AlpineEcoRoad",
+        "address2": "Address2value",
+        "firstName": "recFirstname",
+        "lastName": "resLastname",
+        "middleName": "recMiddletname",
+        "locality": "recipient_city",
+        "country": "GBR",
+        "postalCode": "571216",
+        "streetName": "Alpineecoroad",
+        "buildingNumber": "TulipAppartment",
+      },
+      "senderInformation": {
+        "account": {
+          "number": "154264765376576126571652675176",
+          "fundsSource": "02",
+        },
+        "firstName": "senderfirstname",
+        "middleName": "sendermiddlename",
+        "lastName": "senderLastname",
+        "postalCode": "654321",
+        "phoneNumber": "01234567892",
+        "address1": "Colorfulstreet123",
+        "locality": "Rotterdam",
+        "countryCode": "GBR",
+        "identificationNumber": "12345678910111213223",
+        "personalIdType": "TXIN",
+        "administrativeArea": "KA",
+        "type": "B",
+        "name": "ThomasSmith",
+        "referenceNumber": "15426476537657",
+      },
+      "merchantInformation": {
+        "vatRegistrationNumber": "15426476537657",
+        "merchantDescriptor": {
+          "name": "test",
+          "alternateName": "",
+          "contact": "",
+          "address1": "",
+          "locality": "MountainView",
+          "country": "",
+          "postalCode": "94044",
+          "administrativeArea": "CA",
+          "phone": "",
+          "url": "",
+          "countryOfOrigin": "",
+          "storeId": "",
+          "storeName": "",
+          "customerServicePhoneNumber": "",
+        },
+      },
+      "merchantDefinedInformation": [
+        {"key": "1", "value": "test value 1"},
+        {"key": "2", "value": "test value 2"},
+        {"key": "3", "value": "test value 3"},
+      ],
+    };
+
+    print(jsonEncode(transientToken));
+    print(
+      jsonEncode({
+        "ipAddress": deviceInfo['ipAddress'],
+        "fingerprintSessionId": deviceInfo['fingerprintSessionId'],
+      }),
+    );
+    print(jsonEncode(authTransactionId));
+
+    final response = await _dio.post(
+      '$_baseUrl$_validation',
+      data: requestBody,
+    );
 
     return response.data;
   }
