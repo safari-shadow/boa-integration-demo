@@ -7,6 +7,17 @@ import 'package:flutter/material.dart';
 import 'package:jose/jose.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+// required for successful payment
+
+/*
+{
+  'amount': ,
+  'transactionReference': ,
+  'beneficiaryName': ,
+  'phoneNumber': ,
+}
+ */
+
 class MicroformScreen extends StatefulWidget {
   static const routeName = '/microform';
 
@@ -92,9 +103,6 @@ class _MicroformScreenState extends State<MicroformScreen> {
               // Inject Microform configuration when the page is loaded
               _injectMicroformConfig();
             }
-          },
-          onWebResourceError: (error) {
-            debugPrint('WebView error: ${error.description}');
           },
         ),
       )
@@ -331,100 +339,6 @@ class _MicroformScreenState extends State<MicroformScreen> {
 
   // Step 5: Receive challenge response and do validation
   Future<void> _doValidation(String transactionReference) async {
-    final dummyResponse = {
-      "_links": {
-        "void": {
-          "method": "POST",
-          "href": "/pts/v2/payments/7277811605386388904951/voids",
-        },
-        "self": {
-          "method": "GET",
-          "href": "/pts/v2/payments/7277811605386388904951",
-        },
-      },
-      "clientReferenceInformation": {"code": "MID_1234"},
-      "consumerAuthenticationInformation": {
-        "indicator": "vbv",
-        "eciRaw": "05",
-        "authenticationResult": "0",
-        "strongAuthentication": {"OutageExemptionIndicator": "0"},
-        "authenticationStatusMsg": "Success",
-        "eci": "05",
-        "token":
-            "Axj//wSTiofs15m3FRv3ABEg3YMXDVo0Yw2MxvKlNJKe/FFVvhgKe/FFVvh6QLoohZwyaSZejFsgHAGA6Tiofs15m3FRv3AAZUAs",
-        "paresStatus": "Y",
-        "cavv": "AAIBBYNoEwAAACcKhAJkdQAAAAA=",
-        "xid": "AAIBBYNoEwAAACcKhAJkdQAAAAA=",
-        "directoryServerTransactionId": "e68c8478-2c8b-4d5b-9b42-8b81dde6f7dc",
-        "threeDSServerTransactionId": "dde35f45-47ac-4b2d-846f-44b84d301a43",
-        "specificationVersion": "2.2.0",
-        "acsTransactionId": "f088bb2b-4e95-490f-bd23-cddefd908fd8",
-      },
-      "id": "7277811605386388904951",
-      "orderInformation": {
-        "amountDetails": {
-          "totalAmount": "13.00",
-          "authorizedAmount": "13.00",
-          "currency": "USD",
-        },
-      },
-      "paymentAccountInformation": {
-        "card": {"type": "001"},
-      },
-      "paymentInformation": {
-        "tokenizedCard": {"type": "001"},
-        "scheme": "VISA CREDIT",
-        "bin": "400000",
-        "accountType": "Visa Traditional",
-        "card": {"bin": "400000", "type": "VISA"},
-        "issuer": "INTL HDQTRS-CENTER OWNED",
-        "binCountry": "US",
-      },
-      "pointOfSaleInformation": {"terminalId": "111111"},
-      "processorInformation": {
-        "approvalCode": "888888",
-        "networkTransactionId": "123456789619999",
-        "transactionId": "123456789619999",
-        "responseCode": "100",
-        "avs": {"code": "X", "codeRaw": "I1"},
-      },
-      "reconciliationId": "70185441C1L7JJ4I",
-      "riskInformation": {
-        "localTime": "12:12:40",
-        "score": {
-          "result": "62",
-          "factorCodes": ["H", "Z"],
-          "modelUsed": "default_uk",
-        },
-        "infoCodes": {
-          "address": ["COR-BA", "MM-BIN"],
-          "globalVelocity": ["VEL-NAME", "VELI-CC", "VELL-CC", "VELV-CC"],
-          "suspicious": ["MUL-EM"],
-          "identityChange": [
-            "MORPH-B",
-            "MORPH-C",
-            "MORPH-E",
-            "MORPH-P",
-            "MORPH-S",
-          ],
-        },
-        "profile": {"earlyDecision": "ACCEPT"},
-        "casePriority": "3",
-      },
-      "status": "AUTHORIZED",
-      "submitTimeUtc": "2024-10-01T11:12:41Z",
-      "tokenInformation": {
-        "instrumentidentifierNew": true,
-        "instrumentIdentifier": {
-          "state": "ACTIVE",
-          "id": "7032100000061582503",
-        },
-        "shippingAddress": {"id": "23691A65D4D19F94E063AF598E0AEB6A"},
-        "paymentInstrument": {"id": "23691A87F22CA004E063AF598E0A4236"},
-        "customer": {"id": "23693ABE6C72A001E063AF598E0ACC52"},
-      },
-    };
-
     try {
       final response = await ApiService().doValidation(
         deviceInfo: deviceInfo!,

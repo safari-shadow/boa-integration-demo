@@ -24,7 +24,6 @@ class JsonServices {
       final bytes = base64Url.decode(normalizedInput);
       return json.decode(utf8.decode(bytes)) as Map<String, dynamic>;
     } catch (e) {
-      print('Error decoding PAREQ: $e');
       return {};
     }
   }

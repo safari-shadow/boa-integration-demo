@@ -262,8 +262,6 @@ class ApiService {
       },
     );
 
-    print(jsonEncode(response.data));
-
     return response.data;
   }
 
@@ -384,14 +382,14 @@ class ApiService {
       ],
     };
 
-    print(jsonEncode(transientToken));
-    print(
-      jsonEncode({
-        "ipAddress": deviceInfo['ipAddress'],
-        "fingerprintSessionId": deviceInfo['fingerprintSessionId'],
-      }),
-    );
-    print(jsonEncode(authTransactionId));
+    // print(jsonEncode(transientToken));
+    // print(
+    //   jsonEncode({
+    //     "ipAddress": deviceInfo['ipAddress'],
+    //     "fingerprintSessionId": deviceInfo['fingerprintSessionId'],
+    //   }),
+    // );
+    // print(jsonEncode(authTransactionId));
 
     final response = await _dio.post(
       '$_baseUrl$_validation',
