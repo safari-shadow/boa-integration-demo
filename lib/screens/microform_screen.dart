@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:boa_integration/models/transaction_failure.dart';
+import 'package:boa_integration/models/transaction_success.dart';
 import 'package:boa_integration/services/api_service.dart';
 import 'package:boa_integration/services/json_services.dart';
 import 'package:boa_integration/services/overlay_entry_service.dart';
@@ -249,45 +251,16 @@ class _MicroformScreenState extends State<MicroformScreen> {
       _controller.loadRequest(Uri.parse(stepupPageUrl));
       overlayEntry.removeOverlay();
     } else if (status == 'AUTHORIZED') {
-      final eci =
-          response['consumerAuthenticationInformation']['eci'] as String;
-      final paresState =
-          response['consumerAuthenticationInformation']['paresStatus']
-              as String;
-      final veresEnrolled =
-          response['consumerAuthenticationInformation']['veresEnrolled']
-              as String;
-      final specificationVersion =
-          response['consumerAuthenticationInformation']['specificationVersion']
-              as String;
-      final scheme = response['paymentInformation']['scheme'] as String;
-      final accountType =
-          response['paymentInformation']['accountType'] as String;
-      final binCountry = response['paymentInformation']['binCountry'] as String;
-      final responseCode =
-          response['processorInformation']['responseCode'] as String;
-      final earlyDecision =
-          response['riskInformation']['profile']['earlyDecision'] as String;
-      final instrumentIdentifierId =
-          response['tokenInformation']['instrumentIdentifier']['id'] as String;
-      final customerId =
-          response['tokenInformation']['customer']['id'] as String;
-
-      print({
-        'eci: ': eci,
-        'paresState: ': paresState,
-        'veresEnrolled: ': veresEnrolled,
-        'specificationVersion: ': specificationVersion,
-        'scheme: ': scheme,
-        'accountType: ': accountType,
-        'binCountry: ': binCountry,
-        'responseCode: ': responseCode,
-        'earlyDecision: ': earlyDecision,
-        'instrumentIdentifierId: ': instrumentIdentifierId,
-        'customerId: ': customerId,
-      });
-
-      // TODO: show success message
+      overlayEntry.removeOverlay();
+      _showSuccessMessageAndCompletePayment(
+        transactionId: transactionId,
+        transactionReference: transactionReference,
+        amount: amount,
+        currency: currency,
+        status: status,
+        beneficiaryName: beneficiaryName,
+        phoneNumber: phoneNumber,
+      );
     } else {
       overlayEntry.removeOverlay();
 
@@ -350,16 +323,26 @@ class _MicroformScreenState extends State<MicroformScreen> {
       final status = response['status'] as String;
 
       if (status == 'AUTHORIZED') {
-        // TODO: show success message
+        _showSuccessMessageAndCompletePayment(
+          transactionId: transactionId,
+          transactionReference: transactionReference,
+          amount: amount,
+          currency: currency,
+          status: status,
+          beneficiaryName: beneficiaryName,
+          phoneNumber: phoneNumber,
+        );
+
+        print('Payment Authorized after challenge');
       } else {
+        print(response);
         final message = response['errorInformation']?['message'] as String?;
 
         _showErrorMessageAndAbortPayment(message);
       }
     } catch (e) {
-      overlayEntry.removeOverlay();
-
       _showErrorMessageAndAbortPayment(null);
+      rethrow;
     }
   }
 
@@ -371,11 +354,35 @@ class _MicroformScreenState extends State<MicroformScreen> {
     );
   }
 
-  void _showErrorMessageAndAbortPayment(String? message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message ?? 'Error Processing Payment.')),
+  void _showSuccessMessageAndCompletePayment({
+    required String transactionId,
+    required String transactionReference,
+    required String amount,
+    required String currency,
+    required String status,
+    required String beneficiaryName,
+    required String phoneNumber,
+  }) {
+    Navigator.of(context).pop(
+      TransactionSuccess(
+        transactionId: transactionId,
+        transactionReference: transactionReference,
+        amount: amount,
+        currency: currency,
+        status: status,
+        beneficiaryName: beneficiaryName,
+        phoneNumber: phoneNumber,
+      ),
     );
+  }
 
-    Navigator.pop(context);
+  void _showErrorMessageAndAbortPayment(String? message) {
+    Navigator.pop(
+      context,
+      TransactionFailure(
+        code: 'code',
+        message: message ?? 'Error Processing Payment.',
+      ),
+    );
   }
 }
