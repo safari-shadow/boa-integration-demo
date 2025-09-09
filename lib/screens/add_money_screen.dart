@@ -60,13 +60,6 @@ class AddMoneyScreen extends StatelessWidget {
                   Navigator.of(
                     context,
                   ).pushNamed(ReceiptScreen.routeName, arguments: result);
-                } else {
-                  // Handle the case where result is null (e.g., user canceled)
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Transaction was canceled')),
-                    );
-                  }
                 }
               },
             ),

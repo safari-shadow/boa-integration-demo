@@ -303,8 +303,6 @@ class _MicroformScreenState extends State<MicroformScreen> {
         if (verified) {
           await _doValidation(transactionReference);
         } else {
-          overlayEntry.removeOverlay();
-
           _showErrorMessageAndAbortPayment('Otp verification failed.');
         }
       },

@@ -1,0 +1,316 @@
+{
+	"info": {
+		"_postman_id": "72caf403-6d55-48fe-a101-399f2edf7213",
+		"name": "cybersource apis",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "33795099",
+		"_collection_link": "https://team-high.postman.co/workspace/Team-High-Workspace~b80ed894-87cc-4ec4-9aab-1f445ecb0117/collection/33795099-72caf403-6d55-48fe-a101-399f2edf7213?action=share&source=collection_link&creator=33795099"
+	},
+	"item": [
+		{
+			"name": "Payment + PA Enrollment Check",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "ON0hu8Lyjojq3tX2GfiSMGaSp2LQ",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"clientReferenceInformation\": {\r\n    \"code\": \"AFT_1234\"\r\n  },\r\n  \"processingInformation\": {\r\n    \"capture\": true,\r\n    \"commerceIndicator\": \"internet\",\r\n    \"actionList\": [\r\n      \"CONSUMER_AUTHENTICATION\",\r\n      \"TOKEN_CREATE\"\r\n    ],\r\n    \"actionTokenTypes\": [\r\n      \"customer\",\r\n      \"paymentInstrument\",\r\n      \"shippingAddress\"\r\n    ],\r\n    \"authorizationOptions\": {\r\n      \"initiator\": {\r\n        \"type\": \"customer\",\r\n        \"storedCredentialUsed\": \"true\"\r\n      },\r\n      \"aftIndicator\": \"true\",\r\n      \"fundingOptions\": {\r\n        \"initiator\": {\r\n          \"type\": \"S\"\r\n        }\r\n      }\r\n    }\r\n  },\r\n  \"orderInformation\": {\r\n    \"billTo\": {\r\n      \"country\": \"GB\",\r\n      \"lastName\": \"Samy\",\r\n      \"address2\": \"Hayes\",\r\n      \"address1\": \"12 Station Road\",\r\n      \"postalCode\": \"UB34JB\",\r\n      \"administrativeArea\": \"\",\r\n      \"firstName\": \"Ahmed\",\r\n      \"phoneNumber\": \"99998888777\",\r\n      \"district\": \"\",\r\n      \"locality\": \"Middle\",\r\n      \"buildingNumber\": \"12\",\r\n      \"email\": \"Visa@cybs.com\"\r\n    },\r\n    \"amountDetails\": {\r\n      \"totalAmount\": \"103.00\",\r\n      \"currency\": \"USD\"\r\n    }\r\n  },\r\n  \"tokenInformation\": {\r\n    \"transientTokenJwt\": \"eyJraWQiOiIwODBHdk5YZHUxbmtqN1ZrWFRnZ0R0WElQWHQwOEhSbCIsImFsZyI6IlJTMjU2In0.eyJkYXRhIjp7Im51bWJlciI6IjQwMDAwMFhYWFhYWDEwOTEiLCJ0eXBlIjoiMDAxIn0sImlzcyI6IkZsZXgvMDgiLCJleHAiOjE2OTk2MTY0NjAsInR5cGUiOiJtZi0wLjExLjAiLCJpYXQiOjE2OTk2MTU1NjAsImp0aSI6IjFFMTVUUzlFV0ZZRE9JNzQzUFBUSU40RVlIUVQzRkE3UzBORTlSQUtTWUdCSzI5VFdYMkU2NTRFMTZDQzcyNDciLCJjb250ZW50Ijp7InBheW1lbnRJbmZvcm1hdGlvbiI6eyJjYXJkIjp7Im51bWJlciI6eyJtYXNrZWRWYWx1ZSI6IlhYWFhYWFhYWFhYWDEwOTEiLCJiaW4iOiI0MDAwMDAifSwic2VjdXJpdHlDb2RlIjp7fSwidHlwZSI6eyJ2YWx1ZSI6IjAwMSJ9fX19fQ.Fje2k5sxG2L9HavRGflyFLAo9oG7J5ES0n4Ak8yhufPrUzZHG0PXEOTM16N_1Zf62VsuwUKrmIEkS1WB\"\r\n  },\r\n  \"deviceInformation\": {\r\n    \"ipAddress\": \"127.0.0.1\",\r\n    \"fingerprintSessionId\": \"{{{$guid}}]\",\r\n    \"httpAcceptBrowserValue\": \"application/json\",\r\n    \"httpAcceptContent\": \"application/json\",\r\n    \"httpBrowserLanguage\": \"en-US\",\r\n    \"httpBrowserJavaEnabled\": false,\r\n    \"httpBrowserJavaScriptEnabled\": false,\r\n    \"httpBrowserColorDepth\": \"24\",\r\n    \"httpBrowserScreenHeight\": \"1280\",\r\n    \"httpBrowserScreenWidth\": \"1280\",\r\n    \"httpBrowserTimeDifference\": \"330\",\r\n    \"userAgentBrowserValue\": \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Safari/537.36 Edg/112.0.1722.48\"\r\n  },\r\n  \"consumerAuthenticationInformation\": {\r\n    \"referenceId\": \"a20bc54f-ad41-446e-8d3d-cb68d9915962\",\r\n    \"returnUrl\": \"https://webhook.site/4c2ed805-b3b9-4312-8500-9e8812a69176\",\r\n    \"deviceChannel\": \"Browser\"\r\n  },\r\n  \"acquirerInformation\": {\r\n    \"merchantId\": \"aby_0528_mpessa\"\r\n  },\r\n  \"recipientInformation\": {\r\n    \"accountId\": \"987654321\",\r\n    \"accountType\": \"99\",\r\n    \"address1\": \"AlpineEcoRoad\",\r\n    \"address2\": \"Address2value\",\r\n    \"firstName\": \"recFirstname\",\r\n    \"lastName\": \"resLastname\",\r\n    \"middleName\": \"recMiddletname\",\r\n    \"locality\": \"recipient_city\",\r\n    \"country\": \"GBR\",\r\n    \"postalCode\": \"571216\",\r\n    \"streetName\": \"Alpineecoroad\",\r\n    \"buildingNumber\": \"TulipAppartment\"\r\n  },\r\n  \"senderInformation\": {\r\n    \"account\": {\r\n      \"number\": \"154264765376576126571652675176\",\r\n      \"fundsSource\": \"02\"\r\n    },\r\n    \"firstName\": \"senderfirstname\",\r\n    \"middleName\": \"sendermiddlename\",\r\n    \"lastName\": \"senderLastname\",\r\n    \"postalCode\": \"654321\",\r\n    \"phoneNumber\": \"01234567892\",\r\n    \"address1\": \"Colorfulstreet123\",\r\n    \"locality\": \"Rotterdam\",\r\n    \"countryCode\": \"GBR\",\r\n    \"identificationNumber\": \"12345678910111213223\",\r\n    \"personalIdType\": \"TXIN\",\r\n    \"administrativeArea\": \"KA\",\r\n    \"type\": \"B\",\r\n    \"name\": \"ThomasSmith\",\r\n    \"referenceNumber\": \"15426476537657\"\r\n  },\r\n  \"merchantInformation\": {\r\n    \"vatRegistrationNumber\": \"15426476537657\",\r\n    \"merchantDescriptor\": {\r\n      \"name\": \"test\",\r\n      \"alternateName\": \"\",\r\n      \"contact\": \"\",\r\n      \"address1\": \"\",\r\n      \"locality\": \"MountainView\",\r\n      \"country\": \"\",\r\n      \"postalCode\": \"94044\",\r\n      \"administrativeArea\": \"CA\",\r\n      \"phone\": \"\",\r\n      \"url\": \"\",\r\n      \"countryOfOrigin\": \"\",\r\n      \"storeId\": \"\",\r\n      \"storeName\": \"\",\r\n      \"customerServicePhoneNumber\": \"\"\r\n    }\r\n  },\r\n  \"merchantDefinedInformation\": [\r\n    {\r\n      \"key\": \"1\",\r\n      \"value\": \"test value 1\"\r\n    },\r\n    {\r\n      \"key\": \"2\",\r\n      \"value\": \"test value 2\"\r\n    },\r\n    {\r\n      \"key\": \"3\",\r\n      \"value\": \"test value 3\"\r\n    }\r\n  ]\r\n}\r\n",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://apisandbox.safaricom.et/api/payments/enrollment",
+					"protocol": "https",
+					"host": [
+						"apisandbox",
+						"safaricom",
+						"et"
+					],
+					"path": [
+						"api",
+						"payments",
+						"enrollment"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "payments + PA-Validate",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "ON0hu8Lyjojq3tX2GfiSMGaSp2LQ",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"clientReferenceInformation\": {\r\n    \"code\": \"AFT_1234\"\r\n  },\r\n\r\n\"processingInformation\": {\r\n \"capture\": true,\r\n \"actionList\": [\r\n \"VALIDATE_CONSUMER_AUTHENTICATION\",//perform PA-Validate before authorization\r\n \"TOKEN_CREATE\" //to create a token after successful PA and authorization\r\n ],\r\n \"actionTokenTypes\": [ //to identify token type\r\n \"customer\",\r\n \"paymentInstrument\",\r\n \"shippingAddress\"\r\n ],\r\n \"authorizationOptions\": {\r\n \"initiator\": {\r\n \"type\": \"customer\",\r\n \"storedCredentialUsed\": \"true\" //false in case no token creation\r\n },\r\n \"aftIndicator\": \"true\", // This is an AFT transaction.\r\n \"fundingOptions\": {\r\n \"initiator\": {\r\n \"type\": \"S\" //S for sender P for recipient\r\n }\r\n }\r\n }\r\n },\r\n\r\n  \"orderInformation\": {\r\n    \"billTo\": {\r\n      \"country\": \"GB\",\r\n      \"lastName\": \"Samy\",\r\n      \"address2\": \"Hayes\",\r\n      \"address1\": \"12 Station Road\",\r\n      \"postalCode\": \"UB34JB\",\r\n      \"administrativeArea\": \"\",\r\n      \"firstName\": \"Ahmed\",\r\n      \"phoneNumber\": \"99998888777\",\r\n      \"district\": \"\",\r\n      \"locality\": \"Middle\",\r\n      \"buildingNumber\": \"12\",\r\n      \"email\": \"Visa@cybs.com\"\r\n    },\r\n    \"amountDetails\": {\r\n      \"totalAmount\": \"103.00\",\r\n      \"currency\": \"GBP\"\r\n    }\r\n  },\r\n  \"tokenInformation\": {\r\n    \"transientTokenJwt\": \"eyJraWQiOiIwODBHdk5YZHUxbmtqN1ZrWFRnZ0R0WElQWHQwOEhSbCIsImFsZyI6IlJTMjU2In0.eyJkYXRhIjp7Im51bWJlciI6IjQwMDAwMFhYWFhYWDEwOTEiLCJ0eXBlIjoiMDAxIn0sImlzcyI6IkZsZXgvMDgiLCJleHAiOjE2OTk2MTY0NjAsInR5cGUiOiJtZi0wLjExLjAiLCJpYXQiOjE2OTk2MTU1NjAsImp0aSI6IjFFMTVUUzlFV0ZZRE9JNzQzUFBUSU40RVlIUVQzRkE3UzBORTlSQUtTWUdCSzI5VFdYMkU2NTRFMTZDQzcyNDciLCJjb250ZW50Ijp7InBheW1lbnRJbmZvcm1hdGlvbiI6eyJjYXJkIjp7Im51bWJlciI6eyJtYXNrZWRWYWx1ZSI6IlhYWFhYWFhYWFhYWDEwOTEiLCJiaW4iOiI0MDAwMDAifSwic2VjdXJpdHlDb2RlIjp7fSwidHlwZSI6eyJ2YWx1ZSI6IjAwMSJ9fX19fQ.Fje2k5sxG2L9HavRGflyFLAo9oG7J5ES0n4Ak8yhufPrUzZHG0PXEOTM16N_1Zf62VsuwUKrmIEkS1WB\"\r\n  },\r\n \"deviceInformation\": {\r\n \"ipAddress\": \"127.0.0.1\"\r\n},\r\n  \"consumerAuthenticationInformation\": {\r\n \"authenticationTransactionId\": \"nHpwokXSHbZ9dq171x60\"\r\n },\r\n  \"acquirerInformation\": {\r\n    \"merchantId\": \"aby_0528_mpessa\"\r\n  },\r\n  \"recipientInformation\": {\r\n    \"accountId\": \"987654321\",\r\n    \"accountType\": \"99\",\r\n    \"address1\": \"AlpineEcoRoad\",\r\n    \"address2\": \"Address2value\",\r\n    \"firstName\": \"recFirstname\",\r\n    \"lastName\": \"resLastname\",\r\n    \"middleName\": \"recMiddletname\",\r\n    \"locality\": \"recipient_city\",\r\n    \"country\": \"GBR\",\r\n    \"postalCode\": \"571216\",\r\n    \"streetName\": \"Alpineecoroad\",\r\n    \"buildingNumber\": \"TulipAppartment\"\r\n  },\r\n  \"senderInformation\": {\r\n    \"account\": {\r\n      \"number\": \"154264765376576126571652675176\",\r\n      \"fundsSource\": \"02\"\r\n    },\r\n    \"firstName\": \"senderfirstname\",\r\n    \"middleName\": \"sendermiddlename\",\r\n    \"lastName\": \"senderLastname\",\r\n    \"postalCode\": \"654321\",\r\n    \"phoneNumber\": \"01234567892\",\r\n    \"address1\": \"Colorfulstreet123\",\r\n    \"locality\": \"Rotterdam\",\r\n    \"countryCode\": \"GBR\",\r\n    \"identificationNumber\": \"12345678910111213223\",\r\n    \"personalIdType\": \"TXIN\",\r\n    \"administrativeArea\": \"KA\",\r\n    \"type\": \"B\",\r\n    \"name\": \"ThomasSmith\",\r\n    \"referenceNumber\": \"15426476537657\"\r\n  },\r\n  \"merchantInformation\": {\r\n    \"vatRegistrationNumber\": \"15426476537657\",\r\n    \"merchantDescriptor\": {\r\n      \"name\": \"test\",\r\n      \"alternateName\": \"\",\r\n      \"contact\": \"\",\r\n      \"address1\": \"\",\r\n      \"locality\": \"MountainView\",\r\n      \"country\": \"\",\r\n      \"postalCode\": \"94044\",\r\n      \"administrativeArea\": \"CA\",\r\n      \"phone\": \"\",\r\n      \"url\": \"\",\r\n      \"countryOfOrigin\": \"\",\r\n      \"storeId\": \"\",\r\n      \"storeName\": \"\",\r\n      \"customerServicePhoneNumber\": \"\"\r\n    }\r\n  },\r\n  \"merchantDefinedInformation\": [\r\n    {\r\n      \"key\": \"1\",\r\n      \"value\": \"test value 1\"\r\n    },\r\n    {\r\n      \"key\": \"2\",\r\n      \"value\": \"test value 2\"\r\n    },\r\n    {\r\n      \"key\": \"3\",\r\n      \"value\": \"test value 3\"\r\n    }\r\n  ]\r\n}\r\n",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://apisandbox.safaricom.et/api/payments/validation",
+					"protocol": "https",
+					"host": [
+						"apisandbox",
+						"safaricom",
+						"et"
+					],
+					"path": [
+						"api",
+						"payments",
+						"validation"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "exchange",
+			"protocolProfileBehavior": {
+				"disableBodyPruning": true
+			},
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "5YkMEiLDlPyeKBmDsI3JkTyrpGrh",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [
+					{
+						"key": "X-AUTH",
+						"value": "{{access-token}}",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://apisandbox.safaricom.et/api/payments/boa/rate/usd",
+					"protocol": "https",
+					"host": [
+						"apisandbox",
+						"safaricom",
+						"et"
+					],
+					"path": [
+						"api",
+						"payments",
+						"boa",
+						"rate",
+						"usd"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "capture-context",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "cMWuilQOG17GvdV5FKEVkQjy5OVV",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"targetOrigins\": [\r\n   \"https://safari-shadow.github.io\"\r\n  ],\r\n  \"clientVersion\": \"v2.0\",\r\n  \"allowedCardNetworks\": [\"VISA\"],\r\n  \"allowedPaymentTypes\": [\"CARD\"]\r\n \r\n}\r\n",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://apisandbox.safaricom.et/api/payments/capture-context",
+					"protocol": "https",
+					"host": [
+						"apisandbox",
+						"safaricom",
+						"et"
+					],
+					"path": [
+						"api",
+						"payments",
+						"capture-context"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "authsetup with transient token",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "SjzVDi2pWGYPiRONPvOHfrXKl9NG",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"clientReferenceInformation\": {\r\n    \"code\": \"AFT_1234\"\r\n  },\r\n  \"tokenInformation\": {\r\n    \"transientToken\": \"1E0RMBQDW0PLAGC9DL8RSU9JZS5YWQJE73MZGD4KUIIAKQEV6RLX68AC1BECC6DF\"\r\n  },\r\n\r\n \"paymentInformation\": {\r\n    \"card\": {\r\n      \"expirationMonth\": \"12\",\r\n      \"expirationYear\": \"2030\"\r\n    }\r\n  }\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://apisandbox.safaricom.et/api/payments/setup",
+					"protocol": "https",
+					"host": [
+						"apisandbox",
+						"safaricom",
+						"et"
+					],
+					"path": [
+						"api",
+						"payments",
+						"setup"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Access Token Copy",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"var data = JSON.parse(responseBody)",
+							"pm.globals.set(\"access-token\", data.access_token);"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "password",
+							"value": "iGBDT4B00k25OjPSlRYqTCJCUfIRdc24pkRdAKfkMphVhI2vyuiLyuPhXFaBpZom",
+							"type": "string"
+						},
+						{
+							"key": "username",
+							"value": "9TV7yJ1tLQhwAUyOLC4DgzTNqNYTDSzBjEQ3eGh00U50YGzO",
+							"type": "string"
+						},
+						{
+							"key": "showPassword",
+							"value": false,
+							"type": "boolean"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Basic dHhyWlV0TVFqRkc2UHh4VWNSa0dsRDF2cWpiVGZnSkM6VGJHYndDQVRreFR5cGwzVg=="
+					},
+					{
+						"key": "",
+						"value": ""
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/v1/token/generate?grant_type=client_credentials",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"v1",
+						"token",
+						"generate"
+					],
+					"query": [
+						{
+							"key": "grant_type",
+							"value": "client_credentials"
+						}
+					]
+				}
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "https://apisandbox.safaricom.et",
+			"type": "default"
+		}
+	]
+}
