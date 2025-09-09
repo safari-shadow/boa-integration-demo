@@ -61,7 +61,10 @@ class ApiService {
   ///
   /// This is a mock implementation. In a real application, this method
   /// would make a network request to an actual currency conversion API.
-  Future<ConversionRate> getConversionRate(String from, String to) async {
+  Future<ConversionRate> getConversionRate({
+    required String from,
+    String to = 'ETB',
+  }) async {
     final token = await _generateAccessToken();
 
     if (token != null) {
@@ -70,12 +73,9 @@ class ApiService {
 
     try {
       final response = await _dio.get('$_baseUrl$_exchangeRate');
-      return ConversionRate(
-        from: from,
-        to: to,
-        rate: response.data, // Example rate
-      );
+      return ConversionRate(from: from, to: to, rate: response.data);
     } catch (e) {
+      // TODO: this is only for testing purposes, needs to be fixed
       return ConversionRate(
         from: from,
         to: to,
@@ -145,9 +145,9 @@ class ApiService {
     required Map<String, dynamic> deviceInfo,
     required String transientToken,
     required String referenceId,
-    required double amount,
+    required String amount,
     required String returnUrl,
-    String currency = 'USD',
+    String currency = 'ETB',
     List<String> actionList = const ['CONSUMER_AUTHENTICATION'],
     Map<String, dynamic> billTo = const {
       "country": "GB",
@@ -188,10 +188,7 @@ class ApiService {
         },
         "orderInformation": {
           "billTo": billTo,
-          "amountDetails": {
-            "totalAmount": amount.toString(),
-            "currency": currency,
-          },
+          "amountDetails": {"totalAmount": amount, "currency": currency},
         },
         "tokenInformation": {"transientTokenJwt": transientToken},
         "deviceInformation": deviceInfo,
@@ -269,8 +266,8 @@ class ApiService {
     required Map<String, dynamic> deviceInfo,
     required String transientToken,
     required String authTransactionId,
-    required double amount,
-    String currency = 'USD',
+    required String amount,
+    String currency = 'ETB',
     List<String> actionList = const ['CONSUMER_AUTHENTICATION'],
     Map<String, dynamic> billTo = const {
       "country": "GB",
@@ -308,10 +305,7 @@ class ApiService {
       },
       "orderInformation": {
         "billTo": billTo,
-        "amountDetails": {
-          "totalAmount": amount.toString(),
-          "currency": currency,
-        },
+        "amountDetails": {"totalAmount": amount, "currency": currency},
       },
       "tokenInformation": {"transientTokenJwt": transientToken},
       "deviceInformation": {

@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'package:boa_integration/models/transaction_failure.dart';
-import 'package:boa_integration/models/transaction_success.dart';
 import 'package:boa_integration/services/api_service.dart';
 import 'package:boa_integration/services/json_services.dart';
 import 'package:boa_integration/services/overlay_entry_service.dart';
@@ -23,18 +21,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 class MicroformScreen extends StatefulWidget {
   static const routeName = '/microform';
 
-  final String clientLibrary;
-  final String clientLibraryIntegrity;
-  final String captureContext;
-  final Map<String, dynamic> jwk;
 
-  const MicroformScreen({
-    super.key,
-    required this.clientLibrary,
-    required this.clientLibraryIntegrity,
-    required this.captureContext,
-    required this.jwk,
-  });
 
   @override
   State<MicroformScreen> createState() => _MicroformScreenState();
@@ -49,7 +36,6 @@ class _MicroformScreenState extends State<MicroformScreen> {
       'https://webhook.site/3b2ad459-ef78-40f8-a0d0-338dca1043d2';
 
   late final WebViewController _controller;
-  String? transientToken, referenceId;
   Map<String, dynamic>? deviceInfo, ddcData;
   final overlayEntry = OverlayEntryService();
 
@@ -202,13 +188,28 @@ class _MicroformScreenState extends State<MicroformScreen> {
       transientToken: transientToken!,
       referenceId: referenceId ?? '',
       returnUrl: challengeResultUrl,
-      amount: 10.0,
+      amount: widget.amount,
+      // TODO: bill to information might need to be updated.
+      billTo: {
+        "country": "GB",
+        "lastName": "Samy",
+        "address2": "Hayes",
+        "address1": "12 Station Road",
+        "postalCode": "UB34JB",
+        "administrativeArea": "",
+        "firstName": "Ahmed",
+        "phoneNumber": widget.phoneNumber,
+        "district": "",
+        "locality": "Middle",
+        "buildingNumber": "12",
+        "email": "Visa@cybs.com",
+      },
     );
 
     final status = response['status'] as String;
 
     if (status == 'PENDING_AUTHENTICATION') {
-      final authenticationTransactionId =
+      authenticationTransactionId =
           response['consumerAuthenticationInformation']['authenticationTransactionId']
               as String;
 
@@ -237,7 +238,7 @@ class _MicroformScreenState extends State<MicroformScreen> {
                 accessToken: accessToken,
                 width: width.toString(),
                 height: height.toString(),
-                transactionReference: authenticationTransactionId,
+                transactionReference: authenticationTransactionId!,
               );
             }
           },
@@ -251,16 +252,45 @@ class _MicroformScreenState extends State<MicroformScreen> {
       _controller.loadRequest(Uri.parse(stepupPageUrl));
       overlayEntry.removeOverlay();
     } else if (status == 'AUTHORIZED') {
-      overlayEntry.removeOverlay();
-      _showSuccessMessageAndCompletePayment(
-        transactionId: transactionId,
-        transactionReference: authenticationTransactionId,
-        amount: amount,
-        currency: currency,
-        status: status,
-        beneficiaryName: beneficiaryName,
-        phoneNumber: phoneNumber,
-      );
+      final eci =
+          response['consumerAuthenticationInformation']['eci'] as String;
+      final paresState =
+          response['consumerAuthenticationInformation']['paresStatus']
+              as String;
+      final veresEnrolled =
+          response['consumerAuthenticationInformation']['veresEnrolled']
+              as String;
+      final specificationVersion =
+          response['consumerAuthenticationInformation']['specificationVersion']
+              as String;
+      final scheme = response['paymentInformation']['scheme'] as String;
+      final accountType =
+          response['paymentInformation']['accountType'] as String;
+      final binCountry = response['paymentInformation']['binCountry'] as String;
+      final responseCode =
+          response['processorInformation']['responseCode'] as String;
+      final earlyDecision =
+          response['riskInformation']['profile']['earlyDecision'] as String;
+      final instrumentIdentifierId =
+          response['tokenInformation']['instrumentIdentifier']['id'] as String;
+      final customerId =
+          response['tokenInformation']['customer']['id'] as String;
+
+      print({
+        'eci: ': eci,
+        'paresState: ': paresState,
+        'veresEnrolled: ': veresEnrolled,
+        'specificationVersion: ': specificationVersion,
+        'scheme: ': scheme,
+        'accountType: ': accountType,
+        'binCountry: ': binCountry,
+        'responseCode: ': responseCode,
+        'earlyDecision: ': earlyDecision,
+        'instrumentIdentifierId: ': instrumentIdentifierId,
+        'customerId: ': customerId,
+      });
+
+      // TODO: show success message
     } else {
       overlayEntry.removeOverlay();
 
@@ -317,32 +347,37 @@ class _MicroformScreenState extends State<MicroformScreen> {
         deviceInfo: deviceInfo!,
         transientToken: transientToken!,
         authTransactionId: transactionReference,
-        amount: 10.0,
+        amount: widget.amount,
+        // TODO: bill to information might need to be updated.
+        billTo: {
+          "country": "GB",
+          "lastName": "Samy",
+          "address2": "Hayes",
+          "address1": "12 Station Road",
+          "postalCode": "UB34JB",
+          "administrativeArea": "",
+          "firstName": "Ahmed",
+          "phoneNumber": widget.phoneNumber,
+          "district": "",
+          "locality": "Middle",
+          "buildingNumber": "12",
+          "email": "Visa@cybs.com",
+        },
       );
 
       final status = response['status'] as String;
 
       if (status == 'AUTHORIZED') {
-        _showSuccessMessageAndCompletePayment(
-          transactionId: transactionId,
-          transactionReference: transactionReference,
-          amount: amount,
-          currency: currency,
-          status: status,
-          beneficiaryName: beneficiaryName,
-          phoneNumber: phoneNumber,
-        );
-
-        print('Payment Authorized after challenge');
+        // TODO: show success message
       } else {
-        print(response);
         final message = response['errorInformation']?['message'] as String?;
 
         _showErrorMessageAndAbortPayment(message);
       }
     } catch (e) {
+      overlayEntry.removeOverlay();
+
       _showErrorMessageAndAbortPayment(null);
-      rethrow;
     }
   }
 
@@ -354,35 +389,25 @@ class _MicroformScreenState extends State<MicroformScreen> {
     );
   }
 
-  void _showSuccessMessageAndCompletePayment({
-    required String transactionId,
-    required String transactionReference,
-    required String amount,
-    required String currency,
-    required String status,
-    required String beneficiaryName,
-    required String phoneNumber,
-  }) {
-    Navigator.of(context).pop(
-      TransactionSuccess(
-        transactionId: transactionId,
-        transactionReference: transactionReference,
-        amount: amount,
-        currency: currency,
-        status: status,
-        beneficiaryName: beneficiaryName,
-        phoneNumber: phoneNumber,
-      ),
+  void _showErrorMessageAndAbortPayment(String? message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message ?? 'Error Processing Payment.')),
     );
+
+    Navigator.pop(context);
   }
 
-  void _showErrorMessageAndAbortPayment(String? message) {
-    Navigator.pop(
+  void _showSuccessMessageAndCompletePayment() {
+    ScaffoldMessenger.of(
       context,
-      TransactionFailure(
-        code: 'code',
-        message: message ?? 'Error Processing Payment.',
-      ),
-    );
+    ).showSnackBar(const SnackBar(content: Text('Payment Successful.')));
+
+    Navigator.pop(context, {
+      'amount': widget.amount,
+      'transactionReference': authenticationTransactionId!,
+      'referenceId': referenceId!,
+      'beneficiaryName': 'Beneficiary Name', // TODO: get actual name
+      'phoneNumber': widget.phoneNumber,
+    });
   }
 }

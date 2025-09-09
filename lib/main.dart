@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'screens/add_money_screen.dart';
 import 'screens/currency_converter_screen.dart';
 import 'screens/microform_screen.dart';
+import 'models/transaction_success.dart';
 
 void main() {
   runApp(const MyApp());
@@ -22,6 +23,7 @@ class MyApp extends StatelessWidget {
         visualDensity: VisualDensity.adaptivePlatformDensity,
         fontFamily: 'Roboto',
       ),
+      // initialRoute: ReceiptScreen.routeName,
       initialRoute: '/',
       routes: {
         '/': (context) => const AddMoneyScreen(),
@@ -36,32 +38,29 @@ class MyApp extends StatelessWidget {
           final clientLibrary = info['clientLibrary'];
           final clientLibraryIntegrity = info['clientLibraryIntegrity'];
           final jwk = info['jwk'] as Map<String, dynamic>;
+          final phone = info['phone'];
+          final amount = info['amount'];
 
           return MicroformScreen(
             captureContext: captureContext,
             clientLibrary: clientLibrary,
             clientLibraryIntegrity: clientLibraryIntegrity,
             jwk: jwk,
+            amount: amount,
+            phoneNumber: phone,
           );
         },
         ReceiptScreen.routeName: (ctx) {
-          final arguments =
-              ModalRoute.of(context)!.settings.arguments
-                  as Map<String, dynamic>;
+          final info =
+              ModalRoute.of(context)!.settings.arguments as TransactionSuccess;
+          // TransactionSuccess(
+          //   amount: '200.00',
+          //   transactionId: 'ABC123XYZ',
+          //   phoneNumber: '0712345678',
+          //   transactionReference: 'REF123456',
+          // );
 
-          final amount = arguments['amount'];
-          final transactionReference = arguments['transactionReference'];
-          final transactionId = arguments['transactionId'];
-          final beneficiaryName = arguments['beneficiaryName'];
-          final phoneNumber = arguments['phoneNumber'];
-
-          return ReceiptScreen(
-            amount: amount,
-            transactionReference: transactionReference,
-            transactionId: transactionId,
-            beneficiaryName: beneficiaryName,
-            phoneNumber: phoneNumber,
-          );
+          return ReceiptScreen(info: info);
         },
       },
       debugShowCheckedModeBanner: false,

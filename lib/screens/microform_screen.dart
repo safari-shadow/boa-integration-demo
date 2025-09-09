@@ -1,24 +1,14 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
+import 'package:jose/jose.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
 import 'package:boa_integration/models/transaction_failure.dart';
 import 'package:boa_integration/models/transaction_success.dart';
 import 'package:boa_integration/services/api_service.dart';
 import 'package:boa_integration/services/json_services.dart';
 import 'package:boa_integration/services/overlay_entry_service.dart';
-import 'package:flutter/material.dart';
-import 'package:jose/jose.dart';
-import 'package:webview_flutter/webview_flutter.dart';
-
-// required for successful payment
-
-/*
-{
-  'amount': ,
-  'transactionReference': ,
-  'beneficiaryName': ,
-  'phoneNumber': ,
-}
- */
 
 class MicroformScreen extends StatefulWidget {
   static const routeName = '/microform';
@@ -27,6 +17,8 @@ class MicroformScreen extends StatefulWidget {
   final String clientLibraryIntegrity;
   final String captureContext;
   final Map<String, dynamic> jwk;
+  final String amount;
+  final String phoneNumber;
 
   const MicroformScreen({
     super.key,
@@ -34,6 +26,8 @@ class MicroformScreen extends StatefulWidget {
     required this.clientLibraryIntegrity,
     required this.captureContext,
     required this.jwk,
+    required this.amount,
+    required this.phoneNumber,
   });
 
   @override
@@ -49,7 +43,7 @@ class _MicroformScreenState extends State<MicroformScreen> {
       'https://webhook.site/3b2ad459-ef78-40f8-a0d0-338dca1043d2';
 
   late final WebViewController _controller;
-  String? transientToken, referenceId;
+  String? transientToken, referenceId, authenticationTransactionId;
   Map<String, dynamic>? deviceInfo, ddcData;
   final overlayEntry = OverlayEntryService();
 
@@ -65,10 +59,15 @@ class _MicroformScreenState extends State<MicroformScreen> {
         onMessageReceived: (message) async {
           final data = json.decode(message.message) as Map<String, dynamic>;
           transientToken = data['token'];
-          setState(() {});
 
           if (transientToken != null) {
-            _validateTransientToken(transientToken!);
+            final valid = await _validateTransientToken(transientToken!);
+
+            if (valid != null) {
+              // TODO: abort payment
+              return;
+            }
+
             _doAuthSetup();
 
             if (mounted) overlayEntry.showOverlay(context);
@@ -197,76 +196,92 @@ class _MicroformScreenState extends State<MicroformScreen> {
       "05": {"width": "100vw", "height": "100vh"},
     };
 
-    final response = await ApiService().doEnrollmentCheck(
-      deviceInfo: deviceInfo,
-      transientToken: transientToken!,
-      referenceId: referenceId ?? '',
-      returnUrl: challengeResultUrl,
-      amount: 10.0,
-    );
-
-    final status = response['status'] as String;
-
-    if (status == 'PENDING_AUTHENTICATION') {
-      final authenticationTransactionId =
-          response['consumerAuthenticationInformation']['authenticationTransactionId']
-              as String;
-
-      // required for stepup challenge
-      final accessToken =
-          response['consumerAuthenticationInformation']['accessToken']
-              as String;
-      final stepUpUrl =
-          response['consumerAuthenticationInformation']['stepUpUrl'] as String;
-      final pareq =
-          response['consumerAuthenticationInformation']['pareq'] as String;
-
-      final decodedPareq = JsonServices.decodePareq(pareq);
-
-      final width = screenSizes[decodedPareq['challengeWindowSize']]?['width'];
-      final height =
-          screenSizes[decodedPareq['challengeWindowSize']]?['height'];
-
-      _controller.setNavigationDelegate(
-        NavigationDelegate(
-          onPageFinished: (url) {
-            if (url == stepupPageUrl) {
-              // Inject Step-up configuration when the step-up page is loaded
-              _injectStepUpConfiguration(
-                stepUpUrl: stepUpUrl,
-                accessToken: accessToken,
-                width: width.toString(),
-                height: height.toString(),
-                transactionReference: authenticationTransactionId,
-              );
-            }
-          },
-          onWebResourceError: (error) {
-            debugPrint('WebView error: ${error.description}');
-          },
-        ),
+    try {
+      final response = await ApiService().doEnrollmentCheck(
+        deviceInfo: deviceInfo,
+        transientToken: transientToken!,
+        referenceId: referenceId ?? '',
+        returnUrl: challengeResultUrl,
+        amount: widget.amount,
+        // TODO: bill to information might need to be updated.
+        billTo: {
+          "country": "GB",
+          "lastName": "Samy",
+          "address2": "Hayes",
+          "address1": "12 Station Road",
+          "postalCode": "UB34JB",
+          "administrativeArea": "",
+          "firstName": "Ahmed",
+          "phoneNumber": widget.phoneNumber,
+          "district": "",
+          "locality": "Middle",
+          "buildingNumber": "12",
+          "email": "Visa@cybs.com",
+        },
       );
 
-      // invoke the step up page here
-      _controller.loadRequest(Uri.parse(stepupPageUrl));
-      overlayEntry.removeOverlay();
-    } else if (status == 'AUTHORIZED') {
-      overlayEntry.removeOverlay();
-      _showSuccessMessageAndCompletePayment(
-        transactionId: transactionId,
-        transactionReference: transactionReference,
-        amount: amount,
-        currency: currency,
-        status: status,
-        beneficiaryName: beneficiaryName,
-        phoneNumber: phoneNumber,
-      );
-    } else {
-      overlayEntry.removeOverlay();
+      final status = response['status'] as String;
 
-      final message = response['errorInformation']?['message'] as String?;
+      if (status == 'PENDING_AUTHENTICATION') {
+        authenticationTransactionId =
+            response['consumerAuthenticationInformation']['authenticationTransactionId']
+                as String;
 
-      _showErrorMessageAndAbortPayment(message);
+        // required for stepup challenge
+        final accessToken =
+            response['consumerAuthenticationInformation']['accessToken']
+                as String;
+        final stepUpUrl =
+            response['consumerAuthenticationInformation']['stepUpUrl']
+                as String;
+        final pareq =
+            response['consumerAuthenticationInformation']['pareq'] as String;
+
+        final decodedPareq = JsonServices.decodePareq(pareq);
+
+        final width =
+            screenSizes[decodedPareq['challengeWindowSize']]?['width'];
+        final height =
+            screenSizes[decodedPareq['challengeWindowSize']]?['height'];
+
+        _controller.setNavigationDelegate(
+          NavigationDelegate(
+            onPageFinished: (url) {
+              if (url == stepupPageUrl) {
+                // Inject Step-up configuration when the step-up page is loaded
+                _injectStepUpConfiguration(
+                  stepUpUrl: stepUpUrl,
+                  accessToken: accessToken,
+                  width: width.toString(),
+                  height: height.toString(),
+                  transactionReference: authenticationTransactionId!,
+                );
+              }
+            },
+            onWebResourceError: (error) {
+              debugPrint('WebView error: ${error.description}');
+            },
+          ),
+        );
+
+        // invoke the step up page here
+        _controller.loadRequest(Uri.parse(stepupPageUrl));
+        overlayEntry.removeOverlay();
+      } else if (status == 'AUTHORIZED') {
+        overlayEntry.removeOverlay();
+        _showSuccessMessageAndCompletePayment(
+          transactionId: referenceId ?? 'N/A',
+          transactionReference: authenticationTransactionId!,
+          amount: widget.amount,
+          phoneNumber: widget.phoneNumber,
+        );
+      } else {
+        final message = response['errorInformation']?['message'] as String?;
+
+        _showErrorMessageAndAbortPayment(message);
+      }
+    } catch (_) {
+      _showErrorMessageAndAbortPayment(null);
     }
   }
 
@@ -307,6 +322,8 @@ class _MicroformScreenState extends State<MicroformScreen> {
 
     _controller.runJavaScript(js).catchError((e) {
       debugPrint('Failed to inject step-up config: $e');
+
+      _showErrorMessageAndAbortPayment(null);
     });
   }
 
@@ -317,20 +334,32 @@ class _MicroformScreenState extends State<MicroformScreen> {
         deviceInfo: deviceInfo!,
         transientToken: transientToken!,
         authTransactionId: transactionReference,
-        amount: 10.0,
+        amount: widget.amount,
+        // TODO: bill to information might need to be updated.
+        billTo: {
+          "country": "GB",
+          "lastName": "Samy",
+          "address2": "Hayes",
+          "address1": "12 Station Road",
+          "postalCode": "UB34JB",
+          "administrativeArea": "",
+          "firstName": "Ahmed",
+          "phoneNumber": widget.phoneNumber,
+          "district": "",
+          "locality": "Middle",
+          "buildingNumber": "12",
+          "email": "Visa@cybs.com",
+        },
       );
 
       final status = response['status'] as String;
 
       if (status == 'AUTHORIZED') {
         _showSuccessMessageAndCompletePayment(
-          transactionId: transactionId,
-          transactionReference: transactionReference,
-          amount: amount,
-          currency: currency,
-          status: status,
-          beneficiaryName: beneficiaryName,
-          phoneNumber: phoneNumber,
+          transactionId: referenceId ?? 'N/A',
+          transactionReference: authenticationTransactionId!,
+          amount: widget.amount,
+          phoneNumber: widget.phoneNumber,
         );
 
         print('Payment Authorized after challenge');
@@ -342,6 +371,7 @@ class _MicroformScreenState extends State<MicroformScreen> {
       }
     } catch (e) {
       _showErrorMessageAndAbortPayment(null);
+
       rethrow;
     }
   }
@@ -358,25 +388,23 @@ class _MicroformScreenState extends State<MicroformScreen> {
     required String transactionId,
     required String transactionReference,
     required String amount,
-    required String currency,
-    required String status,
-    required String beneficiaryName,
     required String phoneNumber,
   }) {
+    overlayEntry.removeOverlay();
+
     Navigator.of(context).pop(
       TransactionSuccess(
         transactionId: transactionId,
         transactionReference: transactionReference,
         amount: amount,
-        currency: currency,
-        status: status,
-        beneficiaryName: beneficiaryName,
         phoneNumber: phoneNumber,
       ),
     );
   }
 
   void _showErrorMessageAndAbortPayment(String? message) {
+    overlayEntry.removeOverlay();
+
     Navigator.pop(
       context,
       TransactionFailure(

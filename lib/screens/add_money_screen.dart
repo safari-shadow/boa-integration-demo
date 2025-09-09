@@ -1,3 +1,4 @@
+import 'package:boa_integration/screens/receipt_screen.dart';
 import 'package:flutter/material.dart';
 
 import 'currency_converter_screen.dart';
@@ -46,8 +47,27 @@ class AddMoneyScreen extends StatelessWidget {
               subtitle:
                   'Move funds from your international card to M-PESA instantly.',
               buttonText: 'USE CARD',
-              onPressed: () {
-                Navigator.pushNamed(context, CurrencyConverterScreen.routeName);
+              onPressed: () async {
+                final result = await Navigator.pushNamed(
+                  context,
+                  CurrencyConverterScreen.routeName,
+                );
+
+                print(result);
+
+                // go to receipt screen if result is not null
+                if (result != null && context.mounted) {
+                  Navigator.of(
+                    context,
+                  ).pushNamed(ReceiptScreen.routeName, arguments: result);
+                } else {
+                  // Handle the case where result is null (e.g., user canceled)
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Transaction was canceled')),
+                    );
+                  }
+                }
               },
             ),
             _buildOptionCard(

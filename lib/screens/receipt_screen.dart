@@ -1,22 +1,13 @@
 import 'package:flutter/material.dart';
 
+import 'package:boa_integration/models/transaction_success.dart';
+
 class ReceiptScreen extends StatelessWidget {
   static const routeName = '/receipt';
 
-  final String amount;
-  final String transactionReference;
-  final String transactionId;
-  final String beneficiaryName;
-  final String phoneNumber;
+  final TransactionSuccess info;
 
-  const ReceiptScreen({
-    super.key,
-    required this.amount,
-    required this.transactionReference,
-    required this.transactionId,
-    required this.beneficiaryName,
-    required this.phoneNumber,
-  });
+  const ReceiptScreen({super.key, required this.info});
 
   @override
   Widget build(BuildContext context) {
@@ -61,15 +52,17 @@ class ReceiptScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    _buildRow("Amount", amount),
-                    _buildRow("Transaction Reference", transactionReference),
-                    _buildRow("M-PESA TransactionID", transactionId),
-                    _buildRow("Beneficiary name", beneficiaryName),
-                    _buildRow("Phone Number", phoneNumber),
+                    _buildRow("Amount", info.amount),
+                    _buildRow(
+                      "Transaction Reference",
+                      info.transactionReference,
+                    ),
+                    _buildRow("M-PESA TransactionID", info.transactionId),
+                    _buildRow("Phone Number", info.phoneNumber),
                     const Divider(height: 20),
                     _buildRow(
                       "Total",
-                      amount,
+                      info.amount,
                       valueStyle: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 16,
@@ -95,7 +88,11 @@ class ReceiptScreen extends StatelessWidget {
                   ),
                   child: const Text(
                     "Go To Home",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
